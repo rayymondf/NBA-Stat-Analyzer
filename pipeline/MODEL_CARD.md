@@ -118,6 +118,32 @@ Test-fold slices (actual make rate vs mean prediction):
    modest part of whether a shot goes in; the old project reached a similar
    ceiling with the same features.
 
+## How the app uses it: league-adjusted comparison (decision 2026-12-17)
+
+Because of known issue 1, the app does **not** show a raw "actual − expected".
+It shows each player relative to the whole league against the same model, in
+the same season and season type:
+
+```
+player_gap = (player makes − Σ player xfg) / player shots
+league_gap = (league makes − Σ league xfg) / league shots     -- same season + season type
+shown      = player_gap − league_gap                          -- in percentage points
+```
+
+A league-average shooter therefore shows 0, whatever the model's overall
+bias is that season. For 2026-27 at training time, league_gap = 46.1% − 47.0%
+≈ −0.9 points. Both inputs are plain sums over the `shots` table, computed by
+the API at request time, so the adjustment updates itself after every refresh
+and needs no retraining.
+
+What this does and does not do: it removes the model's season-wide bias from
+player comparisons. It does not fix the model's per-shot probabilities, and it
+does not remove biases that differ by zone or shot type (see the slice table).
+The model's own error stays reported above.
+
+Weight: the saved model is 1.1 MB. The web app never loads it: it only reads
+the `xfg` column already written to each shot, so serving needs no ML library.
+
 ## How to reproduce
 
 ```
