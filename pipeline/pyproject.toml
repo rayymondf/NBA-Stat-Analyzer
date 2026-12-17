@@ -1,0 +1,26 @@
+[project]
+name = "nba-pipeline"
+version = "2.0.0"
+description = "Offline data refresh + xFG model training for NBA Stat Analyzer"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "nba-api==1.11.4",
+  "pandas==3.0.3",
+  "scikit-learn==1.9.0",
+]
+
+[project.scripts]
+nba-pipeline = "nba_pipeline.cli:main"
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "ruff==0.13.1"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

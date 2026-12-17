@@ -37,3 +37,13 @@ frontend/coverage/
 # Misc
 .DS_Store
 *.log
+
+# Revamp (app/ + pipeline/)
+data/
+app/node_modules/
+app/dist/
+app/test-results/
+app/playwright-report/
+pipeline/.venv/
+pipeline/.pytest_cache/
+pipeline/.ruff_cache/
