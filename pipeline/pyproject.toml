@@ -13,7 +13,7 @@ dependencies = [
 nba-pipeline = "nba_pipeline.cli:main"
 
 [dependency-groups]
-dev = ["pytest==8.4.2", "ruff==0.13.1"]
+dev = ["pytest==8.4.2", "ruff==0.17.7"]
 
 [build-system]
 requires = ["hatchling"]
