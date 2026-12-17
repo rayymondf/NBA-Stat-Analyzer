@@ -152,8 +152,11 @@ commands with `VIRTUAL_ENV=`.)
       now a direct dev dependency (`npm run theme` needs it; it used to come
       in through drizzle-kit). Verified: `setup.ps1` and `start-app.bat` run
       end to end; app 45 tests, pipeline 16 tests.
-      **Not changed:** `docs/DATA_CARD.md` (old app's card; holds the
-      user's uncommitted edit) and the agent role briefs in `.agents/`.
+      Then, with the user's OK: deleted the untracked leftovers of
+      `backend/` and `frontend/` from disk (old venv, old data, logs,
+      `backend/.env`) and removed the old `docs/DATA_CARD.md` (its only
+      uncommitted change was a stray "o"). **Not changed:** the agent role
+      briefs in `.agents/`.
 - [ ] **8 Hosting (future)** ← NEXT when the user wants it — ship `nba.db` with the app to a free host.
 
 UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
@@ -193,9 +196,8 @@ return JSON 404. Measured response time on the real DB: ≤ 50 ms.
 ## Rules for the next session
 
 - Read this file, then `git log --oneline` on `revamp` to confirm the last phase.
-- Never run `git checkout -- .` or similar: the user keeps an uncommitted edit
-  in `docs/DATA_CARD.md` (a stray "o" before the title, asked about on
-  2026-12-17). Stage files explicitly.
+- Stage files explicitly; never run `git checkout -- .` or similar over the
+  user's uncommitted work.
 - Git Bash rewrites `/api/...` arguments into Windows paths: set
   `MSYS_NO_PATHCONV=1` before `curl` tests.
 - Windows console is cp1252; Python that prints player names needs
