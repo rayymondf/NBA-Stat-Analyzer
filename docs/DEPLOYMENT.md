@@ -96,7 +96,7 @@ restarting repeatedly because that discards circuit state and decoded LRU.
 
 ### Cache growth
 
-Inspect the performance skill or `cache.stats()`. General pruning enforces the
+Inspect `cache.stats()`. General pruning enforces the
 configured logical limit. Training-only team-shot payloads have a narrower safe
 preview/apply command. Back up the SQLite file before unrelated manual SQL.
 
@@ -111,3 +111,37 @@ one player summary, and one shot-quality response.
 Before multiple workers/replicas, move cache/rate-limit/circuit/single-flight
 coordination to shared infrastructure. SQLite WAL and process-local controls do
 not provide cluster-wide limits or deduplication.
+
+## Troubleshooting
+
+| Symptom | First check |
+| --- | --- |
+| No response | Check startup output, ports 8000 and 5173, then `/health/ready` and `/api/v1/meta`. Follow [setup](../README.md) for the active Python environment. |
+| JSON works, UI blank | Build the client from `frontend` with `npm run build`, or start Vite for development. Use `npm.cmd` if PowerShell blocks npm scripts. |
+| Slow player or game | Compare cold and warm requests, cache headers and upstream metrics. Check filters before treating an empty result as a failure. |
+| Cache locked | Stop duplicate workers and check disk permissions. Back up the database before recovery. |
+| Missing model or dataset | Inspect model info, configured artifact URL and digest, dataset location and readiness. Keep the previous verified pair for rollback. |
+| AI unavailable | Check key presence privately, quota, cooldown and upstream availability. Review the report's filters, tools and cache status before retrying. |
+
+For bug reports include revision, reproduction steps, expected and observed output, request ID and sanitized logs.
+
+## Security and trust boundaries
+
+
+
+| Threat | Existing controls | Residual risk / next step |
+|---|---|---|
+| Resource exhaustion | Route-class sliding-window limits, actual-byte request cap, bounded cache, GZip, upstream/AI concurrency and timeout budgets, circuit, single-flight | Limits are process-local; use Redis/API gateway for replicas |
+| Cache stampede | Per-key ref-counted lock and second cache check | One process only |
+| Upstream outage/details leak | Bounded stale-if-error, problem details, generic 502, structured logging | NBA.com remains an unofficial dependency |
+| Host/CORS abuse | Trusted-host middleware and exact CORS allowlist | Configure exact production domain |
+| Injection/path traversal | Typed/semantic query validation, safe SPA path resolution, read-only single-statement DuckDB guard | Reassess if arbitrary SQL becomes public |
+| Artifact substitution | Pinned SHA-256, schema/name/size validation, atomic download | A malicious trusted producer can still create unsafe pickle |
+| Partial/corrupt data | Partition checksums/status, full validation, processed inventory, atomic swap/rollback | Source correctness is not cryptographically attested by NBA.com |
+| AI prompt/tool misuse | Fixed tool registry, semantic tool-argument validation, structured result, bounded calls/tokens/concurrency/global budget, safe error surface | Generated text can still be wrong; protect quota and review claims |
+| Secret exposure | `.env` ignored, no secrets in image/workflows, dashboard/GitHub secrets | Add automated secret scanning/rotation policy in hosted repo |
+| Dependency compromise | Exact locks, Dependabot, `npm audit`, CodeQL, CI rebuild, GHCR provenance | Add image/SBOM scanning |
+| Cross-site embedding/MIME | frame deny, nosniff, referrer/permissions policies | A strict CSP needs UI inline-style refactoring first |
+
+
+Use TLS, an edge request limit and exact trusted hosts and origins. Restrict artifact publishing and protect AI quota. Keep secrets out of reports. Recheck process-local controls before adding workers.

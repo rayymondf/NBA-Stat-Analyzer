@@ -1,0 +1,3 @@
+name = "api-contract-verifier"
+description = "Check OpenAPI and TypeScript drift and /api/v1 compatibility."
+developer_instructions = "Read .agents/roles/api-contract-verifier.md from the repository root before acting. Work read-only. Follow that role within current permissions. If unavailable, report the missing brief and stop."

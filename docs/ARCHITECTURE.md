@@ -94,7 +94,7 @@ Each training run is optionally recorded to a local file-backed MLflow store
 test metrics, baseline comparison, clustered-bootstrap interval widths, and
 calibration/drift/slice/promotion artifacts. Only a gate-passing candidate is
 registered as a versioned model in the local MLflow registry, mirroring the
-promotion gate. See [ADR 0004](adr/0004-mlflow-experiment-tracking.md).
+promotion gate.
 
 Remote bootstrap downloads `index.json`, validates its schema, filename, size,
 and pinned SHA-256, streams within a size limit, then deserializes only the
@@ -149,7 +149,7 @@ are in [DEPLOYMENT.md](DEPLOYMENT.md).
 ## Important trade-offs
 
 - SQLite is excellent for a local demo and one small instance, not horizontal
-  scale. See [ADR 0001](adr/0001-local-cache.md).
+  scale.
 - `nba_api` wraps an unofficial public NBA.com interface. The project controls
   its own failure budget but cannot guarantee upstream availability.
 - The public boundary is moving from generic JSON-shaped roots to explicit
@@ -160,3 +160,18 @@ are in [DEPLOYMENT.md](DEPLOYMENT.md).
   are the next DTO increment.
 - No authentication is included. Public deployment is read-only and rate
   limited, but AI Mode should remain disabled or protected if it carries quota.
+
+## Decision record
+
+| Accepted | Decision | Why it matters |
+| --- | --- | --- |
+| 0001, 2026-08-24 | SQLite WAL and bounded decoded LRU | Fast local reads without another service. Shared coordination is required before scaling out. |
+| 0002, 2026-08-24 | Split by game date | Separate tuning, calibration and held-out evaluation prevent leakage. Require a documented pre-test training cutoff for the incumbent. |
+| 0003, 2026-08-24 | Immutable releases with pinned digests | Verify provenance, size and digest before loading. Roll back the URL and digest together. |
+| 0004, 2026-09-18 | Optional file-backed MLflow | Track metrics and artifacts with `train --mlflow`. Register passing candidates only. Deployment uses the verified release artifact. |
+
+## Historical performance
+
+Earlier local measurements recorded a SQLite payload reduction from 451.3 to 54.0 MB after pruning 90 training entries. Lazy profile tabs reduced the gzip entry from 8,889 to 4,431 bytes. The float32 feature matrix took 13.73 MiB for 100,000 rows. These figures describe one machine and build.
+
+For a new comparison record revision, host, cache warmth, load, p50/p95/p99, errors and gzip sizes. Earlier targets were under 100 MB of cached payload, under 100 KiB initial JS excluding lazy routes and vendors, and warm p95 below 150 ms for summaries and 250 ms for xFG.

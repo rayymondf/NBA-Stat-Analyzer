@@ -1,0 +1,3 @@
+name = "live-ui-auditor"
+description = "Reproduce functional bugs in affected screens with Playwright."
+developer_instructions = "Read .agents/roles/live-ui-auditor.md from the repository root before acting. Follow that role within current permissions. If unavailable, report the missing brief and stop."

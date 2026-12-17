@@ -37,7 +37,7 @@ lineage, observability, container delivery, and accessible product UX.
 > regular-season + playoffs dataset (`shots-v1-426fd715aa4e`) and evaluated
 > against the recorded gate; it did **not** beat v2 and was **not** promoted, so
 > v2 remains deployed. See [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) and
-> [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md).
 
 ## Run it
 
@@ -182,29 +182,13 @@ Current-season statistics are cached for up to 12 hours. The scheduled shot-data
 and model pipeline runs separately; its weekly schedule does not change the
 statistics refresh interval.
 
-## Project agents and skills
+## Project workflow
 
-The repo ships a set of **task-focused agents** in `.kiro/agents/` — each owns
-one precise task (not a broad role), with least-privilege tools and scoped write
-paths:
-
-- `nba-data-scraper` — resumable NBA.com ingestion into verified Parquet.
-- `web-researcher` — one scoped, cited external lookup (read-only).
-- `bug-efficiency-validator` — read-only defect and efficiency review.
-- `api-contract-verifier` — keep OpenAPI and the TS client types in sync.
-- `ml-model-evaluator` — leakage/calibration/gate review of an xFG candidate.
-- `live-ui-auditor` — drive the running app, verify the four journeys work.
-- `ui-design-validator` — visual-design critique vs Material Design.
-- `feature-test-author` — offline tests for one feature or bug.
-- `docs-progress-tracker` — keep progress docs current.
-
-The workflow that coordinates them — when to use which, the review DAG, and the
-verification gate — is the `.kiro/skills/nba-agent-workflow` skill. Root and
-directory-specific `AGENTS.md` files carry the engineering standards and code
-review rules. Local code and offline tests remain the source of truth.
-
-Reviewers run after edits settle and in parallel where independent; the primary
-agent integrates contracts and runs the release gate before handoff.
+Root and directory-specific `AGENTS.md` files define engineering safeguards and
+verification guidance. Choose checks and delegation to match the task and risk;
+local code and offline tests remain the source of truth. Codex, Claude Code and Kiro share role briefs and skills under `.agents/`.
+Each CLI has its own project adapters. See [current status](docs/CURRENT_STATUS.md)
+for documentation entry points and historical evidence.
 
 ## Use it from your AI assistant (MCP)
 
@@ -226,16 +210,6 @@ guide and tool list.
 
 ## Documentation
 
-- [`Architecture`](docs/ARCHITECTURE.md)
-- [`Progress log`](docs/PROGRESS.md)
-- [`Shot-context research (#2)`](docs/RESEARCH_SHOT_CONTEXT.md)
-- [`MCP server`](backend/mcp_servers/README.md)
-- [`Model card`](docs/MODEL_CARD.md)
-- [`Data card`](docs/DATA_CARD.md)
-- [`Deployment and operations`](docs/DEPLOYMENT.md)
-- [`Threat model`](docs/THREAT_MODEL.md)
-- [`Performance evidence`](docs/PERFORMANCE.md)
-- [`Portfolio and interview guide`](docs/PORTFOLIO.md)
-- [`User guide`](docs/USER_GUIDE.md) and [`troubleshooting`](docs/TROUBLESHOOTING.md)
+[Project status and guide index](docs/CURRENT_STATUS.md) covers usage, architecture, decisions, operations, data and model evidence.
 
 MIT licensed. This project is not affiliated with or endorsed by the NBA.

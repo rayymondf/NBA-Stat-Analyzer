@@ -1,83 +1,29 @@
 # NBA Stat Analyzer agent guide
 
-## Mission
+Build a reliable NBA analytics portfolio project. Verify assumptions against code and evidence; preserve unrelated changes. Project guidance here applies to this repository. User instructions and higher-priority runtime policies take precedence.
 
-Build this repository as a production-grade ML/SWE portfolio project. Favor evidence, reproducibility, typed boundaries, leakage-resistant evaluation, and operational clarity over feature count.
+## Boundaries
 
-## Repository map
+- Keep `/api/v1` backward compatible unless explicitly authorized otherwise. Centralize frontend API calls and maintain strict TypeScript.
+- Add or update meaningful tests for behavior changes. Default tests must be offline; mock NBA.com, Gemini, and other external services.
+- Preserve temporal and game boundaries in ML evaluation; report data version, time boundaries, baseline, uncertainty, and relevant slice regressions. Never promote a candidate failing its recorded gate without explicit, documented instruction.
+- Verify configured SHA-256 before deserializing a remote model artifact. Keep secrets out of source, logs, fixtures, generated contracts, and docs.
+- Guard against unbounded retries, cache stampedes, blocking async I/O, unsafe concurrency, and redundant upstream calls. MCP tools must preserve read-only annotations and reuse existing cached services.
+- Avoid unpinned new dependencies. Measure performance or bundle changes before claiming a regression.
 
-- `backend/app`: FastAPI application, NBA client/cache, services, and pipeline code.
-- `backend/tests`: offline unit and integration tests; never depend on live NBA.com or Gemini calls.
-- `frontend/src`: strict TypeScript React client. API transport belongs in `lib/api.ts` and contracts in `lib/types.ts` or generated `lib/schema.d.ts`.
-- `docs`: architecture, model, operations, security, and portfolio evidence.
-- `.kiro/agents`: task-focused agents; `.kiro/skills`: the coordinating
-  `nba-agent-workflow` skill.
+## Workflow
 
-## Working agreements
+- Check Git status before broad changes. Read the relevant nested `AGENTS.md` and source of truth for the task; do not assume historical logs reflect current behavior.
+- Handle focused tasks directly. Delegate independent work when its benefit justifies the added context and cost, subject to user and runtime instructions. Reviewers run after edits settle; reconcile findings and prevent overlapping writes.
+- Shared briefs live in `.agents/roles/`. Use matching native roles or read one brief directly. See `docs/CURRENT_STATUS.md` for task routing and handoffs. Use Playwright for repeatable browser journeys and screenshots; use DevTools when diagnostics require it.
+- Update documentation when behavior, operations, contracts, or decisions change. Keep current status concise; retain historical evidence.
 
-- Preserve unrelated user changes. Inspect `git status` before broad edits.
-- Add or update tests with behavior changes. Mock third-party services in the default suite.
-- Do not promote a model that fails its recorded quality gate. A forced promotion requires an explicit user instruction and must be documented.
-- Do not deserialize an unverified remote model artifact. Check its configured SHA-256 first.
-- Keep `/api/v1` backward compatible unless the task explicitly authorizes a breaking version.
-- Keep secrets out of source, logs, fixtures, generated contracts, and documentation.
+## Verification
 
-## Delegation
+Run focused checks appropriate to changed behavior during iteration and before handoff. Docs-only and workflow-only edits need relevant link, syntax, and consistency checks rather than application test suites. Explain checks not run.
 
-For work that spans independent areas, delegate read-heavy tasks in parallel and keep the primary agent responsible for decisions and integration. The task-focused agents live in `.kiro/agents/`; the `.kiro/skills/nba-agent-workflow` skill documents when to use which and the review DAG.
+For releases or significant cross-system changes, run the full gate below. CI and explicit user requirements remain authoritative; run broader checks whenever risk warrants them.
 
-- `nba-data-scraper` for resumable NBA.com ingestion into verified Parquet.
-- `web-researcher` for one scoped, cited external lookup (read-only).
-- `bug-efficiency-validator` for read-only defect, correctness, and efficiency review.
-- `api-contract-verifier` to keep OpenAPI and the generated TS client types in sync.
-- `ml-model-evaluator` for leakage, calibration, uncertainty, slicing, and promotion review.
-- `live-ui-auditor` to drive the running app and verify the four journeys work (functional only).
-- `ui-design-validator` for a visual-design critique against Material Design (symmetry/spacing/grid/hierarchy).
-- `feature-test-author` for offline tests covering one feature or bug.
-- `docs-progress-tracker` to keep the progress docs current.
+Backend (`backend`): `uv sync --locked --extra dev`; `uv run ruff check app scripts tests`; `uv run mypy app`; `uv run pytest --cov=app --cov-report=term-missing`; `uv run python scripts/export_openapi.py`.
 
-Do not parallelize edits to the same files. Reviewers run after edits settle; wait for all requested reviewers, reconcile findings against the code, and verify centrally.
-
-## Required verification
-
-From `backend`:
-
-```text
-uv sync --locked --extra dev
-uv run ruff check app scripts tests
-uv run mypy app
-uv run pytest --cov=app --cov-report=term-missing
-uv run python scripts/export_openapi.py
-```
-
-From `frontend`:
-
-```text
-npm ci
-npm run generate:api
-npm run lint -- --deny-warnings
-npm test
-npm run build
-```
-
-Run the focused subset during iteration, then the full gate above before handoff.
-
-## Code Review Rules
-
-### Domain correctness
-- Flag random shot-level splits, target leakage, evaluation on tuning data, and unreported slice regressions.
-- Flag model results without dataset version, time boundaries, baseline comparison, and uncertainty.
-- Flag unbounded NBA API retries, cache stampedes, unsafe stale data, leaked upstream details, and unvalidated query inputs.
-- Flag frontend `any`, ad hoc fetches, missing loading/error/empty states, and claims that overstate what the model measures.
-
-### Secrets and supply chain
-- Flag any secret, token, or credential committed to source, logs, fixtures, generated contracts, or docs. A staged `.env` or key file is a blocker.
-- Flag unpinned, newly added, or suspicious (possible typosquat) dependencies, and any ignored `npm audit --audit-level=high` or Python advisory. New deps use exact pins and a known, maintained package.
-
-### Performance and efficiency
-- Flag N+1 or redundant NBA.com calls, repeated full-dataframe passes, unbounded in-memory accumulation, and missing pagination/limits on large result sets.
-- Flag frontend bundle-size regressions, unnecessary re-renders, and non-lazy heavy routes/charts. Measure before claiming a regression; cite the number.
-
-### MCP and async safety
-- Flag an MCP tool that bypasses the cached NBA client, recomputes statistics the services already own, widens its write scope, or drops a tool's read-only annotation.
-- Flag blocking I/O on the async event loop, unguarded shared mutable state, and lock/semaphore use that can deadlock or starve under concurrency.
+Frontend (`frontend`): `npm ci`; `npm run generate:api`; `npm run lint -- --deny-warnings`; `npm test`; `npm run build`.
