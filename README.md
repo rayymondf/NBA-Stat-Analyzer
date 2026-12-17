@@ -68,7 +68,7 @@ Tests are offline: the app's tests build a small made-up database from
 
 The previous FastAPI + React version (`backend/`, `frontend/`) was removed in
 the cleanup phase; it is still in git history (last present in commit
-`0b61921`) and on `main` until this branch is merged.
+`0b61921`).
 
 ## License
 

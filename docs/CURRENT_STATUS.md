@@ -1,6 +1,6 @@
 # Project status
 
-Last updated 2026-12-17, branch `revamp`.
+Last updated 2026-12-17. The rewrite was merged into `main` (fast-forward to `2b12ee6`); CI and CodeQL pass there.
 
 ## Where things are
 
@@ -20,7 +20,6 @@ design system, player screens, compare and model screens, games, cleanup.
 
 - **Phase 8 (future): free public hosting** with `data/nba.db` shipped next to
   the app. Not started.
-- Merge `revamp` into `main` when the user is ready.
 
 ## Known limits
 
