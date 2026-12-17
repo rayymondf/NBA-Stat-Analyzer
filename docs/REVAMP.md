@@ -1,7 +1,7 @@
 # Revamp handoff (read this first in a new session)
 
 Single source of truth for the lightweight rewrite on branch **`revamp`**.
-Update the checklist at the end of every phase. Last updated: 2026-12-17.
+Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 4a).
 
 ## Goal
 
@@ -83,11 +83,17 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
 - [x] **1 Data** — resumable refresh, `db/schema.sql`, schema-drift test — `a034c68`
 - [x] **2 Model** — xFG train/gate/score + data and model cards — `6f9b691`, `50fa6ff`
 - [x] **3 API** — all player routes, league-adjusted vs model, 29 tests — `8b25735`
-- [ ] **4a Design system** — M3 tokens (seed colour → light/dark), Roboto Flex,
-      Material Symbols, base components, dev-only style-guide page.
-      **Checkpoint: user approves colours/fonts from screenshots before screens.**
-- [ ] **4b Player screens** — Home (search, leaders, data freshness), Player
-      (header + stat tiles; tabs Overview · Shooting · Games · Impact).
+- [x] **4a Design system** — M3 tokens from seed `#3D6FD9` (SchemeTonalSpot,
+      light + dark, `npm run theme`), Roboto Flex, Material Symbols as inline SVG,
+      components in `app/src/web/components/m3.tsx`, app shell (rail ≥ 768 px,
+      bottom bar on phones, light/dark toggle), `/styleguide` page — `cdf74e0`.
+      **Look approved by the user on 2026-12-17 (as is: navy primary, soft pink
+      tertiary). Do not change colours/fonts without asking.**
+- [ ] **4b Player screens** ← NEXT — Home (search, leaders, data freshness),
+      Player (header + stat tiles; tabs Overview · Shooting · Games · Impact).
+      Use only components from `m3.tsx` (add new ones there, M3-style). Charts as
+      hand SVG with d3-scale; port the court drawing idea from the old
+      `frontend/src/components/ShotChart.tsx`. Leaders need a small new API route.
 - [ ] **5 Compare + Model screens** — 2–3 players side by side; one headline
       league-adjusted number with its range, zone breakdown, "how to read this".
 - [ ] **6 Games (light)** — needs a small games API (not built yet).
@@ -129,3 +135,8 @@ return JSON 404. Measured response time on the real DB: ≤ 50 ms.
 - Windows console is cp1252; Python that prints player names needs
   `sys.stdout.reconfigure(encoding="utf-8")`.
 - Commit at the end of each phase, then update this checklist.
+- Preview for the user: `cd app && npm run build && npm start`, then open the
+  page with PowerShell `Start-Process "http://localhost:8000/..."` (in Git Bash,
+  `cmd /c start` does not open the browser). The user cannot open scratchpad
+  screenshots easily; show work in the browser.
+- Playwright Chromium is installed (`npx playwright install chromium` done).
