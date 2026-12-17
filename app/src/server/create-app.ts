@@ -1,0 +1,124 @@
+import { zValidator } from "@hono/zod-validator";
+import { Hono } from "hono";
+import type { Db } from "./db/client.ts";
+import { compareQuery, playerIdParam, searchQuery, seasonQuery } from "./params.ts";
+import { activeModel, lastRefresh, latestSeason, seasons } from "./services/meta.ts";
+import { createModelService } from "./services/model.ts";
+import { createPlayerService } from "./services/players.ts";
+import { createShootingService } from "./services/shooting.ts";
+
+/** Services share one database and their in-memory caches. */
+export function createServices(db: Db) {
+  return {
+    db,
+    players: createPlayerService(db),
+    shooting: createShootingService(db),
+    model: createModelService(db),
+  };
+}
+export type Services = ReturnType<typeof createServices>;
+
+/** Build the API around a database. Tests pass a small seeded database. */
+export function createApp(dbOrServices: Db | Services) {
+  const { db, players, shooting, model } =
+    "players" in dbOrServices ? dbOrServices : createServices(dbOrServices);
+
+  const resolveSeason = (season: string | undefined) => season ?? latestSeason(db);
+  const noData = { error: "No NBA data yet. Run refresh-data.bat first." };
+
+  const api = new Hono()
+    .get("/health", (c) => c.json({ ok: true }))
+    .get("/meta", (c) =>
+      c.json({
+        seasons: seasons(db),
+        lastRefresh: lastRefresh(db),
+        model: activeModel(db)?.version ?? null,
+      }),
+    )
+    .get("/players/search", zValidator("query", searchQuery), (c) => {
+      const { q, limit } = c.req.valid("query");
+      return c.json(players.search(q, limit));
+    })
+    .get(
+      "/players/:id",
+      zValidator("param", playerIdParam),
+      zValidator("query", seasonQuery),
+      (c) => {
+        const { id } = c.req.valid("param");
+        const q = c.req.valid("query");
+        const season = resolveSeason(q.season);
+        if (!season) return c.json(noData, 503);
+        const profile = players.profile(id, season, q.seasonType);
+        if (!profile) return c.json({ error: `Player ${id} not found` }, 404);
+        return c.json(profile, 200);
+      },
+    )
+    .get(
+      "/players/:id/games",
+      zValidator("param", playerIdParam),
+      zValidator("query", seasonQuery),
+      (c) => {
+        const { id } = c.req.valid("param");
+        const q = c.req.valid("query");
+        const season = resolveSeason(q.season);
+        if (!season) return c.json(noData, 503);
+        return c.json(players.gameLog(id, season, q.seasonType), 200);
+      },
+    )
+    .get(
+      "/players/:id/shooting",
+      zValidator("param", playerIdParam),
+      zValidator("query", seasonQuery),
+      (c) => {
+        const { id } = c.req.valid("param");
+        const q = c.req.valid("query");
+        const season = resolveSeason(q.season);
+        if (!season) return c.json(noData, 503);
+        return c.json(shooting.shooting(id, season, q.seasonType), 200);
+      },
+    )
+    .get(
+      "/players/:id/impact",
+      zValidator("param", playerIdParam),
+      zValidator("query", seasonQuery),
+      (c) => {
+        const { id } = c.req.valid("param");
+        const season = resolveSeason(c.req.valid("query").season);
+        if (!season) return c.json(noData, 503);
+        return c.json(players.impact(id, season), 200);
+      },
+    )
+    .get("/compare", zValidator("query", compareQuery), (c) => {
+      const q = c.req.valid("query");
+      const season = resolveSeason(q.season);
+      if (!season) return c.json(noData, 503);
+      const profiles = q.ids.map((id) => players.profile(id, season, q.seasonType));
+      const missing = q.ids.filter((_, i) => !profiles[i]);
+      if (missing.length) return c.json({ error: `Players not found: ${missing.join(", ")}` }, 404);
+      return c.json({ season, seasonType: q.seasonType, players: profiles }, 200);
+    })
+    .get(
+      "/model/:id",
+      zValidator("param", playerIdParam),
+      zValidator("query", seasonQuery),
+      (c) => {
+        const { id } = c.req.valid("param");
+        const q = c.req.valid("query");
+        const season = resolveSeason(q.season);
+        if (!season) return c.json(noData, 503);
+        const result = model.playerVsModel(id, season, q.seasonType);
+        if (!result) return c.json({ error: "No active model. Run nba-pipeline train." }, 503);
+        return c.json(result, 200);
+      },
+    );
+
+  return new Hono()
+    .route("/api", api)
+    .notFound((c) => c.json({ error: "Not found" }, 404))
+    .onError((err, c) => {
+      console.error(err);
+      return c.json({ error: "Internal error" }, 500);
+    });
+}
+
+export type AppType = ReturnType<typeof createApp>;

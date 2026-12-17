@@ -1,0 +1,124 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "../src/server/create-app.ts";
+import { openDb } from "../src/server/db/client.ts";
+import { AVERAGE, CENTER, SEASON, STAR, seedDb } from "./fixtures/seed.ts";
+
+let app: ReturnType<typeof createApp>;
+const get = async (path: string) => {
+  const res = await app.request(path);
+  return { status: res.status, body: (await res.json()) as any };
+};
+
+beforeAll(() => {
+  app = createApp(openDb(seedDb()));
+});
+
+describe("meta + search", () => {
+  it("lists seasons newest first and the active model", async () => {
+    const { body } = await get("/api/meta");
+    expect(body.seasons[0].season).toBe(SEASON);
+    expect(body.model).toBe("xfg-test");
+    expect(body.lastRefresh).toBe("2026-12-17T00:00:00+00:00");
+  });
+
+  it("finds players without typing accents", async () => {
+    const { body } = await get("/api/players/search?q=doncic");
+    expect(body.map((p: any) => p.name)).toEqual(["Luka Dončić"]);
+  });
+
+  it("rejects an empty search with 400", async () => {
+    expect((await get("/api/players/search?q=")).status).toBe(400);
+  });
+});
+
+describe("player profile", () => {
+  it("defaults to the newest season and returns stats", async () => {
+    const { status, body } = await get(`/api/players/${STAR}`);
+    expect(status).toBe(200);
+    expect(body.season).toBe(SEASON);
+    expect(body.stats.pts).toBe(33);
+    expect(body.seasonsPlayed).toHaveLength(2);
+  });
+
+  it("ranks against qualified same-position peers, flipping turnovers", async () => {
+    const { body } = await get(`/api/players/${STAR}`);
+    const p = body.percentiles;
+    // Pool: guards with >=10 GP and >=15 MPG = STAR, AVERAGE ("G-F" -> G), 3..7 = 7 players.
+    // Bench Guard (5 GP) and the center are excluded.
+    expect(p.group).toBe("G");
+    expect(p.poolSize).toBe(7);
+    expect(p.values.pts).toBe(86); // 6 of 7 below
+    expect(p.values.tov).toBe(100 - 86); // highest turnovers -> low (flipped) percentile
+  });
+
+  it("returns 404 for an unknown player and 400 for a bad season", async () => {
+    expect((await get("/api/players/999")).status).toBe(404);
+    expect((await get(`/api/players/${STAR}?season=2025`)).status).toBe(400);
+  });
+
+  it("returns games oldest first", async () => {
+    const { body } = await get(`/api/players/${STAR}/games`);
+    expect(body.map((g: any) => g.gameId)).toEqual(["G1", "G2"]);
+  });
+
+  it("reports on/off net rating difference", async () => {
+    const { body } = await get(`/api/players/${STAR}/impact`);
+    expect(body[0].netDiff).toBe(10);
+  });
+});
+
+describe("shooting", () => {
+  it("returns shots, zone vs league and tracking splits vs league", async () => {
+    const { body } = await get(`/api/players/${STAR}/shooting`);
+    expect(body.shots).toHaveLength(10);
+    const zone = body.zones[0];
+    expect(zone).toMatchObject({ zone: "Mid-Range", fga: 10, fgm: 5, fgPct: 0.5 });
+    expect(zone.leagueFgPct).toBeCloseTo(12 / 30);
+    expect(body.splits[0].leagueFgPct).toBeCloseTo(3 / 8);
+  });
+
+  it("has no tracking splits for playoffs", async () => {
+    const { body } = await get(`/api/players/${STAR}/shooting?seasonType=Playoffs`);
+    expect(body.splits).toEqual([]);
+  });
+});
+
+describe("player vs model (league-adjusted, MODEL_CARD.md)", () => {
+  it("shows a league-average shooter as 0", async () => {
+    const { body } = await get(`/api/model/${AVERAGE}`);
+    expect(body.overall.rawGapPts).toBe(-10); // 40% made vs 50% expected
+    expect(body.overall.leagueGapPts).toBe(-10);
+    expect(body.overall.adjustedPts).toBe(0);
+  });
+
+  it("shows a better shooter as positive and a worse one as negative", async () => {
+    expect((await get(`/api/model/${STAR}`)).body.overall.adjustedPts).toBe(10);
+    expect((await get(`/api/model/${CENTER}`)).body.overall.adjustedPts).toBe(-10);
+  });
+
+  it("gives a 95% interval from shot-result chance", async () => {
+    const { body } = await get(`/api/model/${STAR}`);
+    // 1.96 * sqrt(10 * 0.25) / 10 = 0.31 -> +/- 31 points around +10
+    expect(body.overall.ci95Pts).toEqual([-21, 41]);
+    expect(body.zones[0]).toMatchObject({ zone: "Mid-Range", adjustedPts: 10 });
+    expect(body.model.version).toBe("xfg-test");
+  });
+
+  it("returns 503 when no model is active", async () => {
+    const noModel = createApp(openDb(seedDb({ withModel: false })));
+    expect((await noModel.request(`/api/model/${STAR}`)).status).toBe(503);
+  });
+});
+
+describe("compare", () => {
+  it("returns each player's profile", async () => {
+    const { status, body } = await get(`/api/compare?ids=${STAR},${CENTER}`);
+    expect(status).toBe(200);
+    expect(body.players.map((p: any) => p.player.playerId)).toEqual([STAR, CENTER]);
+  });
+
+  it("needs 2-3 ids and reports missing players", async () => {
+    expect((await get(`/api/compare?ids=${STAR}`)).status).toBe(400);
+    expect((await get(`/api/compare?ids=${STAR},999`)).status).toBe(404);
+  });
+});

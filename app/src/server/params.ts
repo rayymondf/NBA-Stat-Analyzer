@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+export const SEASON_TYPES = ["Regular Season", "Playoffs"] as const;
+export type SeasonType = (typeof SEASON_TYPES)[number];
+
+export const playerIdParam = z.object({ id: z.coerce.number().int().positive() });
+
+/** season defaults to the newest season in the database (resolved in the route). */
+export const seasonQuery = z.object({
+  season: z
+    .string()
+    .regex(/^\d{4}-\d{2}$/, "season must look like 2025-26")
+    .optional(),
+  seasonType: z.enum(SEASON_TYPES).default("Regular Season"),
+});
+
+export const searchQuery = z.object({
+  q: z.string().trim().min(1).max(60),
+  limit: z.coerce.number().int().min(1).max(25).default(10),
+});
+
+export const compareQuery = seasonQuery.extend({
+  ids: z
+    .string()
+    .transform((s) => s.split(",").map(Number))
+    .pipe(z.array(z.number().int().positive()).min(2).max(3)),
+});

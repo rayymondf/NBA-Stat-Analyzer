@@ -31,6 +31,7 @@ Teams come from `nba_api`'s bundled static team list (no network call).
 | `on_off` | `TeamPlayerOnOffDetails`, Advanced, per team | 30 | Regular Season only |
 | `shots` | `ShotChartDetail`, `player_id=0`, per team, `context_measure=FGA` | 30 (+1 per playoff team) | Regular Season, Playoffs |
 | `teams` | `nba_api.stats.static.teams` | 0 | — |
+| `league_zone_totals` | computed by the pipeline from `shots` (no API call) | 0 | both |
 
 Preseason, All-Star and Play-In games are not fetched.
 
@@ -90,7 +91,9 @@ Corner 3 28,065 · Backcourt 631. There are 49 distinct `action_type` values.
    units are always re-fetched (rows for that unit are deleted and replaced).
 4. Calls are spaced at least 0.65 s apart; each call is retried up to 3 times.
 5. After fetching, shots without an `xfg` value are scored with the active
-   model, if there is one.
+   model, if there is one, and `league_zone_totals` is rebuilt from `shots`
+   (one row per season × season type × zone; 35 rows as of 2026-12-17). The app
+   reads these totals instead of adding up the whole shots table on each click.
 
 Measured: the first full run took about 5 minutes (227 units); a second run
 took about 1 minute (65 units fetched, 162 skipped).

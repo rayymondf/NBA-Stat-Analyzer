@@ -132,14 +132,29 @@ shown      = player_gap − league_gap                          -- in percentage
 
 A league-average shooter therefore shows 0, whatever the model's overall
 bias is that season. For 2026-27 at training time, league_gap = 46.1% − 47.0%
-≈ −0.9 points. Both inputs are plain sums over the `shots` table, computed by
-the API at request time, so the adjustment updates itself after every refresh
-and needs no retraining.
+≈ −0.9 points. League sums come from the `league_zone_totals` table, which the
+pipeline rebuilds after every scoring pass, so the adjustment updates itself
+after every refresh and needs no retraining. Code:
+`app/src/server/services/model.ts` (`adjustedGap`).
 
-What this does and does not do: it removes the model's season-wide bias from
-player comparisons. It does not fix the model's per-shot probabilities, and it
-does not remove biases that differ by zone or shot type (see the slice table).
-The model's own error stays reported above.
+- **Overall number:** player gap minus the league's overall gap for that season
+  and season type.
+- **Per-zone numbers:** player gap in a zone minus the league's gap **in that
+  same zone**, so zone-level model bias (see the slice table) is also removed
+  from the zone breakdown. The overall number does not do this per zone.
+- **95% interval:** adjusted ± 1.96 · √(Σ xfg·(1−xfg)) / shots. It covers only
+  the chance in whether each shot goes in, treating each `xfg` as exact; it
+  ignores model error and the (small) uncertainty of the league gap. With few
+  shots the interval is wide, which is the honest signal to show.
+
+What this does and does not do: it removes the model's season-wide (and, in the
+zone breakdown, zone-level) bias from player comparisons. It does not fix the
+model's per-shot probabilities. The model's own error stays reported above.
+
+Example measured on the real data (2026-12-17): Luka Dončić, 2025-26 regular
+season, 1,457 shots: 47.6% actual vs 40.9% expected, league gap 0.0 →
+**+6.6 points** (95% CI +4.2 to +9.1). 2026-27 so far, 531 shots: raw gap +4.9,
+league gap −0.9 → **+5.8 points** (95% CI +1.8 to +9.9).
 
 Weight: the saved model is 1.1 MB. The web app never loads it: it only reads
 the `xfg` column already written to each shot, so serving needs no ML library.

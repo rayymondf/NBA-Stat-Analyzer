@@ -170,6 +170,22 @@ export const shots = sqliteTable(
   ],
 );
 
+export const leagueZoneTotals = sqliteTable(
+  "league_zone_totals",
+  {
+    season: text("season").notNull(),
+    seasonType: text("season_type").notNull(),
+    zoneBasic: text("zone_basic").notNull(),
+    shots: integer("shots").notNull(),
+    made: integer("made").notNull(),
+    scoredShots: integer("scored_shots").notNull(),
+    scoredMade: integer("scored_made").notNull(),
+    expected: real("expected").notNull(),
+    variance: real("variance").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.season, t.seasonType, t.zoneBasic] })],
+);
+
 export const modelInfo = sqliteTable("model_info", {
   version: text("version").primaryKey(),
   trainedAt: text("trained_at").notNull(),
@@ -209,6 +225,7 @@ export const allTables = {
   shotSplits,
   onOff,
   shots,
+  leagueZoneTotals,
   modelInfo,
   refreshLog,
 };

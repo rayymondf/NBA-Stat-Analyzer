@@ -241,8 +241,28 @@ def active_model(conn: sqlite3.Connection) -> dict[str, Any] | None:
     return joblib.load(path)  # only files this pipeline wrote itself are loaded
 
 
+def update_league_totals(conn: sqlite3.Connection) -> None:
+    """Rebuild league_zone_totals from the shots table (one GROUP BY, ~1 s)."""
+    with conn:
+        conn.execute("DELETE FROM league_zone_totals")
+        conn.execute(
+            "INSERT INTO league_zone_totals SELECT season, season_type, zone_basic, COUNT(*), "
+            "SUM(made), COUNT(xfg), COALESCE(SUM(CASE WHEN xfg IS NOT NULL THEN made END), 0), "
+            "COALESCE(SUM(xfg), 0), COALESCE(SUM(xfg * (1 - xfg)), 0) "
+            "FROM shots GROUP BY season, season_type, zone_basic")
+
+
 def score(conn: sqlite3.Connection, rescore_all: bool = False) -> int:
-    """Write xfg for shots that have none (or all shots with rescore_all)."""
+    """Write xfg for shots that have none (or all shots with rescore_all), then rebuild
+    league totals. Totals are rebuilt even when nothing is scored, because a refresh
+    may have replaced shot rows."""
+    try:
+        return _score(conn, rescore_all)
+    finally:
+        update_league_totals(conn)
+
+
+def _score(conn: sqlite3.Connection, rescore_all: bool) -> int:
     bundle = active_model(conn)
     if bundle is None:
         log.warning("No active model yet; run `nba-pipeline train` first. Nothing scored.")

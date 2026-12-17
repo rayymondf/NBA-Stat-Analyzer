@@ -117,6 +117,21 @@ CREATE TABLE IF NOT EXISTS shots (
 );
 CREATE INDEX IF NOT EXISTS shots_player ON shots (player_id, season, season_type);
 
+-- League shot totals per season, season type and zone. Rebuilt by the pipeline
+-- after every scoring pass so the app never has to add up the whole shots table.
+CREATE TABLE IF NOT EXISTS league_zone_totals (
+  season       TEXT NOT NULL,
+  season_type  TEXT NOT NULL,
+  zone_basic   TEXT NOT NULL,
+  shots        INTEGER NOT NULL,   -- all attempts
+  made         INTEGER NOT NULL,   -- all makes
+  scored_shots INTEGER NOT NULL,   -- attempts with an xfg value
+  scored_made  INTEGER NOT NULL,   -- makes among scored attempts
+  expected     REAL NOT NULL,      -- sum of xfg over scored attempts
+  variance     REAL NOT NULL,      -- sum of xfg * (1 - xfg) over scored attempts
+  PRIMARY KEY (season, season_type, zone_basic)
+);
+
 -- One row per trained model. Exactly one row has is_active = 1 once a model passes its gate.
 CREATE TABLE IF NOT EXISTS model_info (
   version      TEXT PRIMARY KEY,

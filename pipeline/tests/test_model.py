@@ -86,6 +86,12 @@ def test_train_passes_gate_on_learnable_signal_and_scores(tmp_path, monkeypatch)
     assert train_mod.score(conn, rescore_all=True) == 40 * 150
     lo, hi = conn.execute("SELECT MIN(xfg), MAX(xfg) FROM shots").fetchone()
     assert 0 < lo < hi < 1
+    totals = conn.execute("SELECT shots, made, scored_shots, scored_made, expected FROM "
+                          "league_zone_totals").fetchall()
+    direct = conn.execute("SELECT COUNT(*), SUM(made), COUNT(xfg), SUM(made), SUM(xfg) "
+                          "FROM shots").fetchone()
+    assert len(totals) == 1 and tuple(totals[0])[:4] == tuple(direct)[:4]
+    assert totals[0][4] == pytest.approx(direct[4])
 
 
 def test_train_fails_gate_without_signal(tmp_path, monkeypatch) -> None:
@@ -101,3 +107,6 @@ def test_train_fails_gate_without_signal(tmp_path, monkeypatch) -> None:
     assert result["passed"] is False
     assert conn.execute("SELECT COUNT(*) FROM model_info WHERE is_active=1").fetchone()[0] == 0
     assert train_mod.score(conn) == 0  # no active model -> nothing scored
+    # Totals still rebuilt, with no scored shots.
+    totals = conn.execute("SELECT SUM(shots), SUM(scored_shots) FROM league_zone_totals").fetchone()
+    assert tuple(totals) == (40 * 150, 0)

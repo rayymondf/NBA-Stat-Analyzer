@@ -1,8 +1,5 @@
-import { Hono } from "hono";
+import { createApp } from "./create-app.ts";
+import { openDb } from "./db/client.ts";
 
-const api = new Hono().get("/health", (c) => c.json({ ok: true }));
-
-const app = new Hono().route("/api", api);
-
-export type AppType = typeof app;
-export default app;
+export type { AppType } from "./create-app.ts";
+export default createApp(openDb());
