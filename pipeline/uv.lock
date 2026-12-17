@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 resolution-markers = [
     "sys_platform == 'win32'",
@@ -116,16 +116,15 @@ wheels = [
 
 [[package]]
 name = "nba-api"
-version = "1.11.4"
+version = "1.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "numpy" },
     { name = "pandas" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0d/f8/761434ce98e39d6bdd1b98611102fdc054920e330a5b5194464cb340adf8/nba_api-1.11.4.tar.gz", hash = "sha256:1dccd70b78f36f64260e1f353c4a02c1644147c4a2a5ce42fbd9f637d70bad3e", size = 177323, upload-time = "2026-02-20T07:02:39.61Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/02/a9/6088b3077c425b17accdbb248a3a871ea453b55094db9533279e8357f1de/nba_api-1.12.0.tar.gz", hash = "sha256:72a405ada9acc209a3028cd4f6ab7e075cfc49fd809515f58aaa72b3715924fd", size = 187074, upload-time = "2026-10-24T05:33:05.739Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/c2/17c805220de846ea9280f62a003c0cdebddf1de3d387614162891502a3a6/nba_api-1.11.4-py3-none-any.whl", hash = "sha256:f489b2a1d67ee4298f5173775b335d0e43e63455ed157a5612b542094b9f1963", size = 322583, upload-time = "2026-02-20T07:02:36.578Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/d0/34331d1abd4bdfdf620f2523e38f9d38633a419047e1a05030283c9897b9/nba_api-1.12.0-py3-none-any.whl", hash = "sha256:f684ec847e41c84776a9b86062a4c26e4edfa31091c3dd5f8d93ecf66ef19053", size = 334806, upload-time = "2026-10-24T05:33:04.077Z" },
 ]
 
 [[package]]
@@ -146,7 +145,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "nba-api", specifier = "==1.11.4" },
+    { name = "nba-api", specifier = "==1.12.0" },
     { name = "pandas", specifier = "==3.0.3" },
     { name = "scikit-learn", specifier = "==1.9.0" },
 ]
