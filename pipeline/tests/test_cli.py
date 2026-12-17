@@ -1,5 +1,5 @@
 from nba_pipeline.cli import main
 
 
-def test_cli_runs() -> None:
-    assert main(["refresh"]) == 0
+def test_cli_unimplemented_command_runs() -> None:
+    assert main(["train"]) == 0
