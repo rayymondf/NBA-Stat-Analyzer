@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS shots (
 );
 CREATE INDEX IF NOT EXISTS shots_player ON shots (player_id, season, season_type);
 
--- One row per trained model; the newest row with is_active = 1 is used.
+-- One row per trained model. Exactly one row has is_active = 1 once a model passes its gate.
 CREATE TABLE IF NOT EXISTS model_info (
   version      TEXT PRIMARY KEY,
   trained_at   TEXT NOT NULL,
@@ -128,8 +128,11 @@ CREATE TABLE IF NOT EXISTS model_info (
   brier        REAL NOT NULL,
   log_loss     REAL NOT NULL,
   auc          REAL NOT NULL,
+  ece          REAL NOT NULL,      -- expected calibration error (15 bins)
   baseline_brier REAL NOT NULL,    -- zone-average baseline on the same test set
-  calibration  TEXT NOT NULL,      -- JSON [{bin, predicted, actual, n}]
+  passed_gate  INTEGER NOT NULL,   -- 1 if it beat the baseline (see pipeline/MODEL_CARD.md)
+  calibration  TEXT NOT NULL,      -- JSON [{predicted, actual, n}]
+  details      TEXT NOT NULL,      -- JSON: folds, candidates, intervals, slices, features
   is_active    INTEGER NOT NULL DEFAULT 0
 );
 

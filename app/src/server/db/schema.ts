@@ -180,8 +180,11 @@ export const modelInfo = sqliteTable("model_info", {
   brier: real("brier").notNull(),
   logLoss: real("log_loss").notNull(),
   auc: real("auc").notNull(),
+  ece: real("ece").notNull(),
   baselineBrier: real("baseline_brier").notNull(),
+  passedGate: integer("passed_gate").notNull(),
   calibration: text("calibration").notNull(),
+  details: text("details").notNull(),
   isActive: integer("is_active").notNull().default(0),
 });
 
