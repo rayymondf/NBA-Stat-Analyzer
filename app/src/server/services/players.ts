@@ -1,7 +1,7 @@
 import { and, asc, eq, getTableColumns } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import { onOff, playerGames, playerSeasons, players, teams } from "../db/schema.ts";
-import type { SeasonType } from "../params.ts";
+import type { LeaderStat, SeasonType } from "../params.ts";
 import { memoByRefresh } from "./meta.ts";
 
 /** Lowercase, accents removed: "Dončić" -> "doncic". */
@@ -83,6 +83,35 @@ export function createPlayerService(db: Db) {
       .filter((r) => r.gp >= MIN_GP && r.min >= MIN_MPG)
       .map((r) => ({ ...r, group: positionGroup(r.position) })),
   );
+
+  const teamAbbr = memoByRefresh(
+    db,
+    (_: null) =>
+      new Map(
+        db
+          .select()
+          .from(teams)
+          .all()
+          .map((t) => [t.teamId, t.abbr]),
+      ),
+  );
+
+  /** Top qualified players (same >=10 GP, >=15 MPG rule as percentiles) for one stat. */
+  function leaders(season: string, seasonType: SeasonType, stat: LeaderStat, limit: number) {
+    const names = new Map(allPlayers(null).map((p) => [p.playerId, p.name]));
+    const abbr = teamAbbr(null);
+    return pool([season, seasonType])
+      .filter((r) => r[stat] !== null)
+      .sort((a, b) => (b[stat] ?? 0) - (a[stat] ?? 0) || b.gp - a.gp)
+      .slice(0, limit)
+      .map((r) => ({
+        playerId: r.playerId,
+        name: names.get(r.playerId) ?? `Player ${r.playerId}`,
+        teamAbbr: abbr.get(r.teamId) ?? null,
+        gp: r.gp,
+        value: r[stat] as number,
+      }));
+  }
 
   function search(q: string, limit: number) {
     const needle = normalizeName(q);
@@ -190,8 +219,10 @@ export function createPlayerService(db: Db) {
       else entry.off = r;
       byTeam.set(r.teamId, entry);
     }
+    const abbr = teamAbbr(null);
     return [...byTeam.values()].map(({ teamId, on, off }) => ({
       teamId,
+      teamAbbr: abbr.get(teamId) ?? null,
       on: on ?? null,
       off: off ?? null,
       netDiff:
@@ -199,5 +230,5 @@ export function createPlayerService(db: Db) {
     }));
   }
 
-  return { search, profile, seasonLine, percentiles, gameLog, impact };
+  return { search, leaders, profile, seasonLine, percentiles, gameLog, impact };
 }

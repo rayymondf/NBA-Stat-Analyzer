@@ -25,3 +25,12 @@ export const compareQuery = seasonQuery.extend({
     .transform((s) => s.split(",").map(Number))
     .pipe(z.array(z.number().int().positive()).min(2).max(3)),
 });
+
+/** Stats the home-page leader board can rank by (all "higher is better"). */
+export const LEADER_STATS = ["pts", "reb", "ast", "stl", "blk", "tsPct"] as const;
+export type LeaderStat = (typeof LEADER_STATS)[number];
+
+export const leadersQuery = seasonQuery.extend({
+  stat: z.enum(LEADER_STATS).default("pts"),
+  limit: z.coerce.number().int().min(1).max(25).default(10),
+});

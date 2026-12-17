@@ -64,6 +64,7 @@ describe("player profile", () => {
   it("reports on/off net rating difference", async () => {
     const { body } = await get(`/api/players/${STAR}/impact`);
     expect(body[0].netDiff).toBe(10);
+    expect(body[0].teamAbbr).toBe("BOS");
   });
 });
 
@@ -120,5 +121,25 @@ describe("compare", () => {
   it("needs 2-3 ids and reports missing players", async () => {
     expect((await get(`/api/compare?ids=${STAR}`)).status).toBe(400);
     expect((await get(`/api/compare?ids=${STAR},999`)).status).toBe(404);
+  });
+});
+
+describe("leaders", () => {
+  it("ranks qualified players only, best first", async () => {
+    const { status, body } = await get("/api/leaders?stat=pts&limit=3");
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ season: SEASON, seasonType: "Regular Season", stat: "pts" });
+    // STAR 33, CENTER 20, Guard 7 = 17; Bench Guard (5 GP) is not qualified.
+    expect(body.players.map((p: any) => [p.playerId, p.value])).toEqual([
+      [STAR, 33],
+      [CENTER, 20],
+      [7, 17],
+    ]);
+    expect(body.players[0]).toMatchObject({ name: "Luka Dončić", teamAbbr: "BOS", gp: 60 });
+  });
+
+  it("defaults to points and rejects unknown stats", async () => {
+    expect((await get("/api/leaders")).body.stat).toBe("pts");
+    expect((await get("/api/leaders?stat=fouls")).status).toBe(400);
   });
 });

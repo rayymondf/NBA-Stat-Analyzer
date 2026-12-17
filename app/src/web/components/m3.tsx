@@ -2,7 +2,8 @@
  * Small Material Design 3 component set (https://m3.material.io/components).
  * Only what this app needs; styling comes from the M3 tokens in styles.css.
  */
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { createLink } from "@tanstack/react-router";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -85,7 +86,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cx("rounded-md p-4", CARD[variant], className)}>
+    <section className={cx("min-w-0 rounded-md p-4", CARD[variant], className)}>
       {(title || action) && (
         <header className="mb-3 flex items-start justify-between gap-2">
           <div>
@@ -195,7 +196,7 @@ export function Tabs<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(t.value)}
             className={cx(
-              "state-layer title-small relative h-12 min-w-24 flex-1 px-4 sm:flex-none",
+              "state-layer title-small relative h-12 min-w-20 flex-1 px-2 sm:flex-none sm:px-4",
               selected ? "text-primary" : "text-on-surface-variant",
             )}
           >
@@ -301,12 +302,207 @@ export function ListItem({
   );
 }
 
-export function EmptyState({ icon, title, body }: { icon: IconName; title: string; body: string }) {
+/** List item that navigates (a real link: works with middle-click and the keyboard). */
+function ListItemAnchor({
+  headline,
+  supporting,
+  leading,
+  trailing,
+  ref,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  headline: string;
+  supporting?: string;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  ref?: Ref<HTMLAnchorElement>;
+}) {
+  return (
+    <a
+      ref={ref}
+      {...rest}
+      className="state-layer flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left"
+    >
+      {leading}
+      <span className="min-w-0 flex-1">
+        <span className="body-large block truncate text-on-surface">{headline}</span>
+        {supporting && (
+          <span className="body-medium block truncate text-on-surface-variant">{supporting}</span>
+        )}
+      </span>
+      {trailing}
+    </a>
+  );
+}
+export const ListItemLink = createLink(ListItemAnchor);
+
+export function EmptyState({
+  icon,
+  title,
+  body,
+  action,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+  action?: ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
       <Icon name={icon} size={40} className="text-on-surface-variant" />
       <p className="title-medium">{title}</p>
       <p className="body-medium max-w-sm text-on-surface-variant">{body}</p>
+      {action && <div className="mt-2">{action}</div>}
+    </div>
+  );
+}
+
+/** Shown when a request fails; the message comes from the API. */
+export function ErrorState({ error }: { error: unknown }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-3 rounded-md bg-error-container p-4 text-on-error-container"
+    >
+      <Icon name="error" />
+      <p className="body-medium">
+        {error instanceof Error ? error.message : "Something went wrong. Try again."}
+      </p>
+    </div>
+  );
+}
+
+// ---- Search bar, select field ----------------------------------------------
+
+/** M3 search bar: full-width pill on surface-container-high. */
+export function SearchBar({
+  value,
+  onChange,
+  placeholder,
+  label,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  label: string;
+  autoFocus?: boolean;
+}) {
+  return (
+    <div className="flex h-14 items-center gap-4 rounded-full bg-surface-container-high px-4 text-on-surface focus-within:outline-3 focus-within:outline-primary">
+      <Icon name="search" className="text-on-surface-variant" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+        className="body-large h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-on-surface-variant"
+      />
+      {value && <IconButton icon="close" label="Clear search" onClick={() => onChange("")} />}
+    </div>
+  );
+}
+
+/** M3 outlined select (native <select> underneath, so it is accessible everywhere). */
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <label className="relative inline-flex h-10 items-center rounded-xs border border-outline text-on-surface focus-within:border-2 focus-within:border-primary">
+      <span className="label-small absolute -top-2 left-3 bg-surface px-1 text-on-surface-variant">
+        {label}
+      </span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="body-large h-full appearance-none bg-transparent pr-10 pl-4 outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value} className="bg-surface-container text-on-surface">
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <Icon
+        name="arrowDropDown"
+        className="pointer-events-none absolute right-2 text-on-surface-variant"
+      />
+    </label>
+  );
+}
+
+// ---- Data table ---------------------------------------------------------------
+
+export type Column<R> = {
+  key: string;
+  header: string;
+  /** Short explanation shown as a tooltip on the header. */
+  title?: string;
+  align?: "left" | "right";
+  cell: (row: R) => ReactNode;
+};
+
+/** Simple scrollable table; numbers right-aligned in tabular figures. */
+export function DataTable<R>({
+  columns,
+  rows,
+  rowKey,
+  caption,
+}: {
+  columns: Column<R>[];
+  rows: R[];
+  rowKey: (row: R) => string;
+  caption: string;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="body-medium w-full border-collapse">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr className="border-b border-outline-variant">
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                scope="col"
+                title={c.title}
+                className={cx(
+                  "label-large h-12 px-3 whitespace-nowrap text-on-surface-variant",
+                  c.align === "right" ? "text-right" : "text-left",
+                )}
+              >
+                {c.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={rowKey(r)} className="border-b border-outline-variant last:border-0">
+              {columns.map((c) => (
+                <td
+                  key={c.key}
+                  className={cx(
+                    "h-12 px-3 whitespace-nowrap",
+                    c.align === "right" ? "tabular text-right" : "text-left",
+                  )}
+                >
+                  {c.cell(r)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

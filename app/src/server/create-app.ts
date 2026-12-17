@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import type { Db } from "./db/client.ts";
-import { compareQuery, playerIdParam, searchQuery, seasonQuery } from "./params.ts";
+import { compareQuery, leadersQuery, playerIdParam, searchQuery, seasonQuery } from "./params.ts";
 import { activeModel, lastRefresh, latestSeason, seasons } from "./services/meta.ts";
 import { createModelService } from "./services/model.ts";
 import { createPlayerService } from "./services/players.ts";
@@ -35,6 +35,13 @@ export function createApp(dbOrServices: Db | Services) {
         model: activeModel(db)?.version ?? null,
       }),
     )
+    .get("/leaders", zValidator("query", leadersQuery), (c) => {
+      const q = c.req.valid("query");
+      const season = resolveSeason(q.season);
+      if (!season) return c.json(noData, 503);
+      const list = players.leaders(season, q.seasonType, q.stat, q.limit);
+      return c.json({ season, seasonType: q.seasonType, stat: q.stat, players: list }, 200);
+    })
     .get("/players/search", zValidator("query", searchQuery), (c) => {
       const { q, limit } = c.req.valid("query");
       return c.json(players.search(q, limit));

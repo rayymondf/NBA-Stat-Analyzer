@@ -1,7 +1,7 @@
 # Revamp handoff (read this first in a new session)
 
 Single source of truth for the lightweight rewrite on branch **`revamp`**.
-Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 4a).
+Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 4b, pending user review).
 
 ## Goal
 
@@ -89,12 +89,18 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
       bottom bar on phones, light/dark toggle), `/styleguide` page — `cdf74e0`.
       **Look approved by the user on 2026-12-17 (as is: navy primary, soft pink
       tertiary). Do not change colours/fonts without asking.**
-- [ ] **4b Player screens** ← NEXT — Home (search, leaders, data freshness),
-      Player (header + stat tiles; tabs Overview · Shooting · Games · Impact).
-      Use only components from `m3.tsx` (add new ones there, M3-style). Charts as
-      hand SVG with d3-scale; port the court drawing idea from the old
-      `frontend/src/components/ShotChart.tsx`. Leaders need a small new API route.
-- [ ] **5 Compare + Model screens** — 2–3 players side by side; one headline
+- [x] **4b Player screens** — Home (search, league leaders with season picker,
+      "About the data"), `/players` search page (`?q=`), `/players/:id`
+      (header, season picker, regular/playoffs switch when the player has
+      playoff games, 4 stat tiles with percentile, tabs Overview · Shooting ·
+      Games · Impact; tab/season/type live in the URL). New in `m3.tsx`:
+      SearchBar, SelectField, DataTable, ListItemLink, ErrorState. Charts:
+      `components/charts/ShotChart.tsx` (court SVG, made/missed) and
+      `TrendChart.tsx` (d3 line). All API calls go through `web/lib/queries.ts`.
+      New API: `GET /leaders`; `/players/:id/impact` rows gained `teamAbbr`.
+      35 tests. Checked with Playwright at 1280 px and 360/390 px, light and
+      dark: no sideways scrolling. **Pending user review.**
+- [ ] **5 Compare + Model screens** ← NEXT (after 4b is approved) — 2–3 players side by side; one headline
       league-adjusted number with its range, zone breakdown, "how to read this".
 - [ ] **6 Games (light)** — needs a small games API (not built yet).
 - [ ] **7 Cleanup** — delete `backend/`, `frontend/`, old Docker/render/CI;
@@ -104,14 +110,17 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
 UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
 Model); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
 plain-language labels with short explanations; light + dark themes; keyboard
-and contrast accessible; first-load JS < 150 KB gzipped (currently 103 KB).
+and contrast accessible; first-load JS < 150 KB gzipped (home page: 115 KB measured after 4b; the
+player page adds an 18 KB chunk when opened).
 Verify with Playwright screenshots at phone and desktop width.
 
 ## API (all GET, under /api)
 
 `/health`, `/meta`, `/players/search?q=`, `/players/:id`,
 `/players/:id/games`, `/players/:id/shooting`, `/players/:id/impact`,
-`/compare?ids=a,b[,c]`, `/model/:id`. Optional query: `season=2025-26`
+`/compare?ids=a,b[,c]`, `/model/:id`,
+`/leaders?stat=pts|reb|ast|stl|blk|tsPct&limit=10` (qualified players only:
+≥ 10 games and ≥ 15 min a game). Optional query: `season=2025-26`
 (default: newest), `seasonType=Regular Season|Playoffs`. Unknown `/api` paths
 return JSON 404. Measured response time on the real DB: ≤ 50 ms.
 
@@ -124,6 +133,12 @@ return JSON 404. Measured response time on the real DB: ≤ 50 ms.
 - `app/node_modules` is 366 MB, mostly the 116 MB Biome binary (dev only);
   the running app needs ~50 MB.
 - Player bio fields exist only for the newest season's active players.
+- The player header shows the player's *current* team, even when an older
+  season is selected (it reads `players.team_id`; `player_seasons.team_id`
+  could be used instead later).
+- Position group for percentiles uses the first letter of the position
+  ("F-G" counts as a forward), same rule as the old backend.
+- On/off (Impact tab) and defender/shot-clock splits are regular season only.
 
 ## Rules for the next session
 

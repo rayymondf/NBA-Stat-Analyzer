@@ -3,15 +3,18 @@
 import analytics from "@material-symbols/svg-400/rounded/analytics.svg?raw";
 import analyticsFill from "@material-symbols/svg-400/rounded/analytics-fill.svg?raw";
 import arrowBack from "@material-symbols/svg-400/rounded/arrow_back.svg?raw";
+import arrowDropDown from "@material-symbols/svg-400/rounded/arrow_drop_down.svg?raw";
 import check from "@material-symbols/svg-400/rounded/check.svg?raw";
 import chevronRight from "@material-symbols/svg-400/rounded/chevron_right.svg?raw";
 import close from "@material-symbols/svg-400/rounded/close.svg?raw";
 import compare from "@material-symbols/svg-400/rounded/compare_arrows.svg?raw";
 import compareFill from "@material-symbols/svg-400/rounded/compare_arrows-fill.svg?raw";
 import darkMode from "@material-symbols/svg-400/rounded/dark_mode.svg?raw";
+import error from "@material-symbols/svg-400/rounded/error.svg?raw";
 import home from "@material-symbols/svg-400/rounded/home.svg?raw";
 import homeFill from "@material-symbols/svg-400/rounded/home-fill.svg?raw";
 import info from "@material-symbols/svg-400/rounded/info.svg?raw";
+import leaderboard from "@material-symbols/svg-400/rounded/leaderboard.svg?raw";
 import lightMode from "@material-symbols/svg-400/rounded/light_mode.svg?raw";
 import person from "@material-symbols/svg-400/rounded/person.svg?raw";
 import personFill from "@material-symbols/svg-400/rounded/person-fill.svg?raw";
@@ -24,6 +27,7 @@ const ICONS = {
   analytics,
   analyticsFill,
   arrowBack,
+  arrowDropDown,
   basketball,
   check,
   chevronRight,
@@ -31,9 +35,11 @@ const ICONS = {
   compare,
   compareFill,
   darkMode,
+  error,
   home,
   homeFill,
   info,
+  leaderboard,
   lightMode,
   person,
   personFill,
