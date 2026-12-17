@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
   "nba-api==1.11.4",
   "pandas==3.0.3",
-  "scikit-learn==1.9.0",
+  "scikit-learn==1.10.0",
 ]
 
 [project.scripts]
