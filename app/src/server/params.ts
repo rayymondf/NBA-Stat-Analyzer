@@ -34,3 +34,13 @@ export const leadersQuery = seasonQuery.extend({
   stat: z.enum(LEADER_STATS).default("pts"),
   limit: z.coerce.number().int().min(1).max(25).default(10),
 });
+
+export const gamesQuery = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "date must look like 2026-12-16")
+    .optional(),
+});
+
+/** NBA game ids are 10 digits, e.g. 0022600373. */
+export const gameIdParam = z.object({ gameId: z.string().regex(/^\d{10}$/) });

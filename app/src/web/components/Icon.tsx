@@ -5,7 +5,9 @@ import analytics from "@material-symbols/svg-400/rounded/analytics.svg?raw";
 import analyticsFill from "@material-symbols/svg-400/rounded/analytics-fill.svg?raw";
 import arrowBack from "@material-symbols/svg-400/rounded/arrow_back.svg?raw";
 import arrowDropDown from "@material-symbols/svg-400/rounded/arrow_drop_down.svg?raw";
+import calendar from "@material-symbols/svg-400/rounded/calendar_month.svg?raw";
 import check from "@material-symbols/svg-400/rounded/check.svg?raw";
+import chevronLeft from "@material-symbols/svg-400/rounded/chevron_left.svg?raw";
 import chevronRight from "@material-symbols/svg-400/rounded/chevron_right.svg?raw";
 import close from "@material-symbols/svg-400/rounded/close.svg?raw";
 import compare from "@material-symbols/svg-400/rounded/compare_arrows.svg?raw";
@@ -31,7 +33,9 @@ const ICONS = {
   arrowBack,
   arrowDropDown,
   basketball,
+  calendar,
   check,
+  chevronLeft,
   chevronRight,
   close,
   compare,

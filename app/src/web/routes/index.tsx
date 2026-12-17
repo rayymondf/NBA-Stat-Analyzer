@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { GameCard } from "../components/GameCard.tsx";
 import {
   Card,
   ErrorState,
@@ -12,7 +13,7 @@ import {
 import { PlayerAvatar } from "../components/PlayerAvatar.tsx";
 import { PlayerSearch } from "../components/PlayerSearch.tsx";
 import { date, num, pct } from "../lib/format.ts";
-import { type LeaderStat, leadersQuery, metaQuery } from "../lib/queries.ts";
+import { gamesOnDateQuery, type LeaderStat, leadersQuery, metaQuery } from "../lib/queries.ts";
 
 export const Route = createFileRoute("/")({ component: HomePage });
 
@@ -40,7 +41,10 @@ function HomePage() {
       <PlayerSearch value={q} onChange={setQ} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <Leaders seasons={meta.data?.seasons} />
-        <AboutData meta={meta.data} error={meta.error} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <LatestGames />
+          <AboutData meta={meta.data} error={meta.error} />
+        </div>
       </div>
     </div>
   );
@@ -116,6 +120,39 @@ function Leaders({ seasons }: { seasons?: { season: string; seasonType: string }
             ": scoring efficiency that also counts 3-pointers and free throws (60% is about 1.2 points per shot)"}
           .
         </p>
+      )}
+    </Card>
+  );
+}
+
+function LatestGames() {
+  const day = useQuery(gamesOnDateQuery(undefined));
+  const games = day.data?.games ?? [];
+  return (
+    <Card
+      title="Latest games"
+      subtitle={day.data?.date ? date(day.data.date) : undefined}
+      action={
+        <Link to="/games" className="label-large text-primary hover:underline">
+          All games
+        </Link>
+      }
+    >
+      {day.error ? <ErrorState error={day.error} /> : null}
+      {day.data && games.length === 0 && (
+        <p className="body-medium text-on-surface-variant">No games downloaded yet.</p>
+      )}
+      <ul className="flex flex-col gap-2">
+        {games.slice(0, 4).map((g) => (
+          <li key={g.gameId}>
+            <GameCard game={g} />
+          </li>
+        ))}
+      </ul>
+      {games.length > 4 && (
+        <Link to="/games" className="body-medium mt-2 inline-block text-primary hover:underline">
+          {games.length - 4} more on this day
+        </Link>
       )}
     </Card>
   );

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/create-app.ts";
 import { openDb } from "../src/server/db/client.ts";
-import { AVERAGE, CENTER, SEASON, STAR, seedDb } from "./fixtures/seed.ts";
+import { AVERAGE, CENTER, GAME1, GAME2, SEASON, STAR, seedDb } from "./fixtures/seed.ts";
 
 let app: ReturnType<typeof createApp>;
 const get = async (path: string) => {
@@ -58,7 +58,7 @@ describe("player profile", () => {
 
   it("returns games oldest first", async () => {
     const { body } = await get(`/api/players/${STAR}/games`);
-    expect(body.map((g: any) => g.gameId)).toEqual(["G1", "G2"]);
+    expect(body.map((g: any) => g.gameId)).toEqual([GAME1, GAME2, "0022500003"]);
   });
 
   it("reports on/off net rating difference", async () => {
@@ -141,5 +141,43 @@ describe("leaders", () => {
   it("defaults to points and rejects unknown stats", async () => {
     expect((await get("/api/leaders")).body.stat).toBe("pts");
     expect((await get("/api/leaders?stat=fouls")).status).toBe(400);
+  });
+});
+
+describe("games", () => {
+  it("lists the newest complete game date with scores summed from box scores", async () => {
+    const { status, body } = await get("/api/games");
+    expect(status).toBe(200);
+    // 2025-11-05 has only one team downloaded, so the newest complete date is 2025-11-02.
+    expect(body).toMatchObject({ date: "2025-11-02", prevDate: "2025-10-30", nextDate: null });
+    expect(body.games).toHaveLength(1);
+    expect(body.games[0]).toMatchObject({
+      gameId: GAME2,
+      home: { abbr: "BOS", name: "Boston Celtics", pts: 40, won: true },
+      away: { abbr: "NYK", pts: 35, won: false },
+    });
+  });
+
+  it("moves between dates and returns an empty list for a date without games", async () => {
+    expect((await get("/api/games?date=2025-10-30")).body.games[0].gameId).toBe(GAME1);
+    const empty = (await get("/api/games?date=2025-10-31")).body;
+    expect(empty).toMatchObject({ prevDate: "2025-10-30", nextDate: "2025-11-02", games: [] });
+    expect((await get("/api/games?date=31-10-2025")).status).toBe(400);
+  });
+
+  it("returns a box score per team (away first) and the game's shots", async () => {
+    const { status, body } = await get(`/api/games/${GAME1}`);
+    expect(status).toBe(200);
+    expect(body.box.map((t: any) => [t.abbr, t.totals.pts])).toEqual([
+      ["NYK", 25],
+      ["BOS", 30],
+    ]);
+    expect(body.box[1].players[0]).toMatchObject({ playerId: STAR, name: "Luka Dončić" });
+    expect(body.shots).toHaveLength(30);
+  });
+
+  it("404s an unknown game and 400s a malformed id", async () => {
+    expect((await get("/api/games/0029999999")).status).toBe(404);
+    expect((await get("/api/games/G1")).status).toBe(400);
   });
 });

@@ -1,7 +1,16 @@
 import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import type { Db } from "./db/client.ts";
-import { compareQuery, leadersQuery, playerIdParam, searchQuery, seasonQuery } from "./params.ts";
+import {
+  compareQuery,
+  gameIdParam,
+  gamesQuery,
+  leadersQuery,
+  playerIdParam,
+  searchQuery,
+  seasonQuery,
+} from "./params.ts";
+import { createGameService } from "./services/games.ts";
 import { activeModel, lastRefresh, latestSeason, seasons } from "./services/meta.ts";
 import { createModelService } from "./services/model.ts";
 import { createPlayerService } from "./services/players.ts";
@@ -14,13 +23,14 @@ export function createServices(db: Db) {
     players: createPlayerService(db),
     shooting: createShootingService(db),
     model: createModelService(db),
+    games: createGameService(db),
   };
 }
 export type Services = ReturnType<typeof createServices>;
 
 /** Build the API around a database. Tests pass a small seeded database. */
 export function createApp(dbOrServices: Db | Services) {
-  const { db, players, shooting, model } =
+  const { db, players, shooting, model, games } =
     "players" in dbOrServices ? dbOrServices : createServices(dbOrServices);
 
   const resolveSeason = (season: string | undefined) => season ?? latestSeason(db);
@@ -41,6 +51,14 @@ export function createApp(dbOrServices: Db | Services) {
       if (!season) return c.json(noData, 503);
       const list = players.leaders(season, q.seasonType, q.stat, q.limit);
       return c.json({ season, seasonType: q.seasonType, stat: q.stat, players: list }, 200);
+    })
+    .get("/games", zValidator("query", gamesQuery), (c) => {
+      return c.json(games.onDate(c.req.valid("query").date), 200);
+    })
+    .get("/games/:gameId", zValidator("param", gameIdParam), (c) => {
+      const game = games.detail(c.req.valid("param").gameId);
+      if (!game) return c.json({ error: "Game not found" }, 404);
+      return c.json(game, 200);
     })
     .get("/players/search", zValidator("query", searchQuery), (c) => {
       const { q, limit } = c.req.valid("query");

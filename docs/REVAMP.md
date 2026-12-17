@@ -1,7 +1,7 @@
 # Revamp handoff (read this first in a new session)
 
 Single source of truth for the lightweight rewrite on branch **`revamp`**.
-Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 5, pending user review).
+Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 6, pending user review).
 
 ## Goal
 
@@ -117,16 +117,27 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
       Router now writes plain query strings (`web/lib/search.ts`) instead of
       JSON (`ids="123"`). Checked: Dončić 2026-27 shows +5.8 (range +1.8 to
       +9.9), same as MODEL_CARD.md. 41 tests. First-load JS (gzip): home
-      116 KB, compare 119 KB, model 127 KB. **Pending user review.**
-- [ ] **6 Games (light)** ← NEXT (after 5 is approved) — needs a small games API (not built yet).
-- [ ] **7 Cleanup** — delete `backend/`, `frontend/`, old Docker/render/CI;
+      116 KB, compare 119 KB, model 127 KB. **Approved by the user on 2026-12-17.**
+- [x] **6 Games (light)** — API `GET /games?date=YYYY-MM-DD` (default: newest
+      game day; returns `prevDate`/`nextDate`) and `GET /games/:gameId`
+      (10-digit id; box score per team, away first, with totals; the game's
+      shots). Games are rebuilt from `player_games` (score = sum of player
+      points); checked on the real DB: every game has 2 teams and summed
+      points agree with W/L in every game; games with only one team
+      downloaded are left out of lists. The list is built once per refresh
+      (~130 ms first call, then 5–9 ms). Screens: `/games` (day-by-day with
+      arrows), `/games/:id` (scoreboard, two box scores linking to players,
+      two shot charts), "Latest games" card on Home, game-log dates link to
+      games. Games is **not** a 5th nav destination (rule: 4). 45 tests.
+      First-load JS: home 118 KB, games 116 KB. **Pending user review.**
+- [ ] **7 Cleanup** ← NEXT (after 6 is approved) — delete `backend/`, `frontend/`, old Docker/render/CI;
       new small CI; rewrite README/ARCHITECTURE; update `start-app.bat`.
 - [ ] **8 Hosting (future)** — ship `nba.db` with the app to a free host.
 
 UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
 Model); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
 plain-language labels with short explanations; light + dark themes; keyboard
-and contrast accessible; first-load JS < 150 KB gzipped (measured after 5: home 116 KB, model 127 KB; the
+and contrast accessible; first-load JS < 150 KB gzipped (measured after 6: home 118 KB, model 127 KB; the
 player page adds an 18 KB chunk when opened).
 Verify with Playwright screenshots at phone and desktop width.
 
@@ -135,6 +146,7 @@ Verify with Playwright screenshots at phone and desktop width.
 `/health`, `/meta`, `/players/search?q=`, `/players/:id`,
 `/players/:id/games`, `/players/:id/shooting`, `/players/:id/impact`,
 `/compare?ids=a,b[,c]`, `/model/:id`,
+`/games?date=`, `/games/:gameId`,
 `/leaders?stat=pts|reb|ast|stl|blk|tsPct&limit=10` (qualified players only:
 ≥ 10 games and ≥ 15 min a game). Optional query: `season=2025-26`
 (default: newest), `seasonType=Regular Season|Playoffs`. Unknown `/api` paths

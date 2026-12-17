@@ -12,6 +12,8 @@ export const SEASON = "2025-26";
 export const STAR = 1; // guard, best scorer, makes 50% vs 50% expected
 export const AVERAGE = 2; // guard, makes 40% vs 50% expected (same as league)
 export const CENTER = 9;
+export const GAME1 = "0022500001"; // 2025-10-30, BOS (home) 30 - 25 NYK
+export const GAME2 = "0022500002"; // 2025-11-02, BOS (home) 40 - 35 NYK
 
 export function seedDb(opts: { withModel?: boolean } = {}): string {
   const path = join(mkdtempSync(join(tmpdir(), "nba-test-")), "test.db");
@@ -44,8 +46,17 @@ export function seedDb(opts: { withModel?: boolean } = {}): string {
     `INSERT INTO player_games VALUES (?, 'Regular Season', ?, ?, ?, 10, 'BOS vs. NYK', 'W', 35,
       ?, 5, 1, 4, 6, 1, 0, 3, 2, 4, 10, 20, 2, 6, 5, 6, 8)`,
   );
-  insGame.run(SEASON, "G2", "2025-11-02", STAR, 40);
-  insGame.run(SEASON, "G1", "2025-10-30", STAR, 30);
+  insGame.run(SEASON, GAME2, "2025-11-02", STAR, 40);
+  insGame.run(SEASON, GAME1, "2025-10-30", STAR, 30);
+  // The opponent's box score lines (away team, lost both games).
+  const insAway = db.prepare(
+    `INSERT INTO player_games VALUES (?, 'Regular Season', ?, ?, 3, 20, 'NYK @ BOS', 'L', 30,
+      ?, 3, 1, 2, 4, 0, 1, 2, 3, 1, 9, 19, 1, 5, 6, 7, -5)`,
+  );
+  insAway.run(SEASON, GAME2, "2025-11-02", 35);
+  insAway.run(SEASON, GAME1, "2025-10-30", 25);
+  // A game with only one team downloaded: must not appear in game lists.
+  insGame.run(SEASON, "0022500003", "2025-11-05", STAR, 20);
 
   // Shots: 10 per player per zone, every xfg = 0.5. STAR makes 5/10, AVERAGE 4/10,
   // CENTER 3/10 -> league made 12/30 = 40% vs expected 50% (league gap -10 pts).
@@ -62,7 +73,7 @@ export function seedDb(opts: { withModel?: boolean } = {}): string {
     for (let i = 0; i < 10; i++) {
       insShot.run(
         SEASON,
-        "G1",
+        GAME1,
         ++event,
         pid,
         i < makes ? 1 : 0,

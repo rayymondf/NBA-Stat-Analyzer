@@ -54,7 +54,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       {...rest}
-      className="state-layer inline-flex size-10 items-center justify-center rounded-full text-on-surface-variant"
+      className="state-layer inline-flex size-10 items-center justify-center rounded-full text-on-surface-variant disabled:pointer-events-none disabled:opacity-38"
     >
       <Icon name={icon} />
     </button>

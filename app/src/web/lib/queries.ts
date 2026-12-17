@@ -94,3 +94,19 @@ export const modelQuery = (playerId: number, f: SeasonFilter) =>
     placeholderData: keepPreviousData,
   });
 export type ModelResult = InferResponseType<(typeof api.model)[":id"]["$get"], 200>;
+
+export const gamesOnDateQuery = (date: string | undefined) =>
+  queryOptions({
+    queryKey: ["gameDay", date ?? "latest"],
+    queryFn: async () => read(api.games.$get({ query: date ? { date } : {} })),
+    placeholderData: keepPreviousData,
+  });
+export type GameDay = InferResponseType<typeof api.games.$get, 200>;
+export type GameSummary = GameDay["games"][number];
+
+export const gameQuery = (gameId: string) =>
+  queryOptions({
+    queryKey: ["game", gameId],
+    queryFn: async () => read(api.games[":gameId"].$get({ param: { gameId } })),
+  });
+export type GameDetail = InferResponseType<(typeof api.games)[":gameId"]["$get"], 200>;

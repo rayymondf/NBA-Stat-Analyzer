@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { date, num, signed } from "../../lib/format.ts";
 import { type Game, gamesQuery, type SeasonFilter } from "../../lib/queries.ts";
@@ -32,7 +33,19 @@ function opponent(matchup: string) {
 const shots = (m: number, a: number) => `${m}-${a}`;
 
 const COLUMNS: Column<Game>[] = [
-  { key: "date", header: "Date", cell: (g) => date(g.gameDate) },
+  {
+    key: "date",
+    header: "Date",
+    cell: (g) => (
+      <Link
+        to="/games/$gameId"
+        params={{ gameId: g.gameId }}
+        className="text-primary hover:underline"
+      >
+        {date(g.gameDate)}
+      </Link>
+    ),
+  },
   { key: "opp", header: "Opponent", cell: (g) => opponent(g.matchup) },
   {
     key: "wl",
@@ -124,7 +137,10 @@ export function GamesTab({ playerId, filter }: { playerId: number; filter: Seaso
           }))}
         />
       </Card>
-      <Card title="Game log" subtitle={`${games.length} games, newest first.`}>
+      <Card
+        title="Game log"
+        subtitle={`${games.length} games, newest first. Pick a date to open that game.`}
+      >
         <DataTable
           caption="Game log"
           columns={COLUMNS}
