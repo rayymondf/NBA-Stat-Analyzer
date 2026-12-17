@@ -1,0 +1,131 @@
+# Revamp handoff (read this first in a new session)
+
+Single source of truth for the lightweight rewrite on branch **`revamp`**.
+Update the checklist at the end of every phase. Last updated: 2026-12-17.
+
+## Goal
+
+Replace the heavy FastAPI + pandas + React app (`backend/`, `frontend/`) with a
+small, typed, fast app that is simple to use:
+
+- `pipeline/` (Python, offline): downloads NBA data into one SQLite file and
+  trains the xFG model.
+- `app/` (TypeScript, online): reads that file (read-only) and serves the API +
+  web UI on http://localhost:8000. It never calls NBA.com.
+
+The old `backend/` and `frontend/` stay untouched until the new app covers what
+the user wants, then they are deleted (Phase 7).
+
+## Decisions made by the user (do not re-ask)
+
+1. Build and run **locally** first; must stay deployable to a **free public
+   host later** (Phase 8, not now).
+2. **Player-first:** player profile, player vs player, player vs model. Games
+   are minor. **Ask AI is removed completely** (no Gemini, no MCP app server).
+3. UI follows **Material Design 3**, simple and modern: simple colours, clear
+   navigation, modern fonts. The old frontend's look is **not** reused.
+4. **Fix 2 (league-adjust)** for player vs model: show (player actual −
+   expected) − (league actual − expected), same season and season type. See
+   `pipeline/MODEL_CARD.md`.
+5. **No assumptions or invented numbers.** Every number in docs or the UI must
+   come from a measured run or the database. Say plainly when something was not
+   checked.
+6. The user is not a programmer: explain in plain language with examples;
+   keep everything free.
+
+## Stack (pinned exact versions, each released ≥ 2 weeks before install)
+
+- **App:** Node 24, npm (pnpm not installed), Hono 4 + `@hono/node-server`,
+  zod + `@hono/zod-validator`, Hono RPC typed client (`hc`), better-sqlite3 +
+  Drizzle ORM (read-only), React 19, Vite 8, TanStack Router + Query,
+  Tailwind 4, d3-scale/shape/array (charts drawn as SVG by hand), cmdk,
+  `@material/material-color-utilities`, Roboto Flex font, Biome (lint/format),
+  Vitest. TypeScript 7 for type checking. The server runs `.ts` files directly
+  on Node 24 (no server build step).
+- **Pipeline:** Python 3.12, uv, nba_api 1.11.4, pandas 3.0.3,
+  scikit-learn 1.9.0, pytest, ruff.
+- **Not used / removed:** FastAPI, recharts, react-router, OpenAPI codegen,
+  drizzle-kit, MLflow, SHAP, xgboost, Prometheus, rate limiters, Gemini.
+
+## Layout
+
+```
+db/schema.sql            single source of truth for the database tables
+data/nba.db              the database (gitignored), ~139 MB
+data/models/             saved xFG model + JSON report (gitignored)
+pipeline/                Python: refresh, train, score, status
+  DATA_CARD.md           where the data comes from, counts, checks, limits
+  MODEL_CARD.md          how the model is trained, results, known issues
+app/src/server/          Hono API (create-app.ts, services/, db/schema.ts)
+app/src/web/             React UI (routes/, lib/api.ts)
+app/tests/               Vitest; tests use a made-up DB (tests/fixtures/seed.ts)
+refresh-data.bat         double-click: download latest data + score new shots
+```
+
+## How to run
+
+```
+refresh-data.bat                         # or: cd pipeline && uv run nba-pipeline refresh
+cd pipeline && uv run nba-pipeline train # retrain; activates only if it passes its gate
+cd pipeline && uv run nba-pipeline status
+cd app && npm run dev                    # dev server, http://localhost:8000
+cd app && npm run build && npm start     # production
+```
+
+Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
+`cd pipeline && uv run ruff check . && uv run pytest -q`.
+(If a `VIRTUAL_ENV` from the old backend is set, prefix uv commands with
+`VIRTUAL_ENV=`.)
+
+## Phase checklist
+
+- [x] **0 Scaffold** — `cbf7fe1`
+- [x] **1 Data** — resumable refresh, `db/schema.sql`, schema-drift test — `a034c68`
+- [x] **2 Model** — xFG train/gate/score + data and model cards — `6f9b691`, `50fa6ff`
+- [x] **3 API** — all player routes, league-adjusted vs model, 29 tests — `8b25735`
+- [ ] **4a Design system** — M3 tokens (seed colour → light/dark), Roboto Flex,
+      Material Symbols, base components, dev-only style-guide page.
+      **Checkpoint: user approves colours/fonts from screenshots before screens.**
+- [ ] **4b Player screens** — Home (search, leaders, data freshness), Player
+      (header + stat tiles; tabs Overview · Shooting · Games · Impact).
+- [ ] **5 Compare + Model screens** — 2–3 players side by side; one headline
+      league-adjusted number with its range, zone breakdown, "how to read this".
+- [ ] **6 Games (light)** — needs a small games API (not built yet).
+- [ ] **7 Cleanup** — delete `backend/`, `frontend/`, old Docker/render/CI;
+      new small CI; rewrite README/ARCHITECTURE; update `start-app.bat`.
+- [ ] **8 Hosting (future)** — ship `nba.db` with the app to a free host.
+
+UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
+Model); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
+plain-language labels with short explanations; light + dark themes; keyboard
+and contrast accessible; first-load JS < 150 KB gzipped (currently 103 KB).
+Verify with Playwright screenshots at phone and desktop width.
+
+## API (all GET, under /api)
+
+`/health`, `/meta`, `/players/search?q=`, `/players/:id`,
+`/players/:id/games`, `/players/:id/shooting`, `/players/:id/impact`,
+`/compare?ids=a,b[,c]`, `/model/:id`. Optional query: `season=2025-26`
+(default: newest), `seasonType=Regular Season|Playoffs`. Unknown `/api` paths
+return JSON 404. Measured response time on the real DB: ≤ 50 ms.
+
+## Known issues / limits (measured)
+
+- Model over-predicts the current season by ~0.9 points (46.1% actual vs
+  47.0% expected); cancelled in comparisons by Fix 2, still in the model.
+- Shots dated up to 2026-05-15 are scored in-sample.
+- `data/nba.db` is ~139 MB (bigger than the 30–60 MB estimate).
+- `app/node_modules` is 366 MB, mostly the 116 MB Biome binary (dev only);
+  the running app needs ~50 MB.
+- Player bio fields exist only for the newest season's active players.
+
+## Rules for the next session
+
+- Read this file, then `git log --oneline` on `revamp` to confirm the last phase.
+- Never run `git checkout -- .` or similar: the user keeps an uncommitted edit
+  in `docs/DATA_CARD.md`. Stage files explicitly.
+- Git Bash rewrites `/api/...` arguments into Windows paths: set
+  `MSYS_NO_PATHCONV=1` before `curl` tests.
+- Windows console is cp1252; Python that prints player names needs
+  `sys.stdout.reconfigure(encoding="utf-8")`.
+- Commit at the end of each phase, then update this checklist.
