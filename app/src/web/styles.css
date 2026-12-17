@@ -174,9 +174,12 @@ body {
   margin: 0;
   padding-top: env(safe-area-inset-top, 0px);
 }
-:focus-visible {
-  outline: 3px solid var(--md-primary);
-  outline-offset: 2px;
+/* In the base layer so components (search bar, select) can replace it with their own focus style. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--md-primary);
+    outline-offset: 2px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -192,4 +195,9 @@ body {
   100% {
     transform: translateX(300%);
   }
+}
+
+/* The search bar has its own clear button; hide the browser's built-in one. */
+input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
 }

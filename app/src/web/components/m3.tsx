@@ -389,7 +389,7 @@ export function SearchBar({
   autoFocus?: boolean;
 }) {
   return (
-    <div className="flex h-14 items-center gap-4 rounded-full bg-surface-container-high px-4 text-on-surface focus-within:outline-3 focus-within:outline-primary">
+    <div className="flex h-14 items-center gap-4 rounded-full bg-surface-container-high px-4 text-on-surface transition-colors focus-within:bg-surface-container-highest">
       <Icon name="search" className="text-on-surface-variant" />
       <input
         type="search"

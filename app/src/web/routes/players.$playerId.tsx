@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Icon } from "../components/Icon.tsx";
 import {
   EmptyState,
   ErrorState,
@@ -11,6 +10,7 @@ import {
   StatTile,
   Tabs,
 } from "../components/m3.tsx";
+import { PlayerAvatar } from "../components/PlayerAvatar.tsx";
 import { GamesTab } from "../components/player/GamesTab.tsx";
 import { ImpactTab } from "../components/player/ImpactTab.tsx";
 import { OverviewTab } from "../components/player/OverviewTab.tsx";
@@ -103,9 +103,7 @@ function PlayerPage() {
     <div className="flex flex-col gap-4 pt-2">
       <header className="flex flex-col gap-4">
         <div className="flex items-center gap-4">
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-container text-on-primary-container">
-            <Icon name="person" size={32} />
-          </span>
+          <PlayerAvatar playerId={player.playerId} size={72} />
           <div className="min-w-0">
             <h1 className="headline-medium truncate">{player.name}</h1>
             {bio && <p className="body-medium text-on-surface-variant">{bio}</p>}

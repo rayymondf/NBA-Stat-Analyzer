@@ -155,3 +155,8 @@ return JSON 404. Measured response time on the real DB: ≤ 50 ms.
   `cmd /c start` does not open the browser). The user cannot open scratchpad
   screenshots easily; show work in the browser.
 - Playwright Chromium is installed (`npx playwright install chromium` done).
+- Player photos load in the **browser** from `cdn.nba.com/headshots/...`
+  (`components/PlayerAvatar.tsx`, person icon if it fails or offline). NBA's
+  CDN blocks Playwright's bundled Chromium (`ERR_HTTP2_PROTOCOL_ERROR`) but
+  real Edge/Chrome get 200: for screenshots with photos use
+  `chromium.launch({ channel: "msedge", headless: false })`.

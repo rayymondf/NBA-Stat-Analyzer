@@ -3,6 +3,7 @@ import { searchQuery } from "../lib/queries.ts";
 import { useDebounced } from "../lib/useDebounced.ts";
 import { Icon } from "./Icon.tsx";
 import { ErrorState, LinearProgress, ListItemLink, SearchBar } from "./m3.tsx";
+import { PlayerAvatar } from "./PlayerAvatar.tsx";
 
 /** Search box with live results; each result links to the player's page. */
 export function PlayerSearch({
@@ -44,7 +45,7 @@ export function PlayerSearch({
                     supporting={[p.teamAbbr ?? (p.isActive ? null : "Former player"), p.position]
                       .filter(Boolean)
                       .join(" · ")}
-                    leading={<Icon name="person" className="text-on-surface-variant" />}
+                    leading={<PlayerAvatar playerId={p.playerId} />}
                     trailing={<Icon name="chevronRight" className="text-on-surface-variant" />}
                   />
                 </li>

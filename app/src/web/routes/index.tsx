@@ -9,6 +9,7 @@ import {
   ListItemLink,
   SelectField,
 } from "../components/m3.tsx";
+import { PlayerAvatar } from "../components/PlayerAvatar.tsx";
 import { PlayerSearch } from "../components/PlayerSearch.tsx";
 import { date, num, pct } from "../lib/format.ts";
 import { type LeaderStat, leadersQuery, metaQuery } from "../lib/queries.ts";
@@ -91,9 +92,12 @@ function Leaders({ seasons }: { seasons?: { season: string; seasonType: string }
                 headline={p.name}
                 supporting={`${p.teamAbbr ?? "—"} · ${p.gp} games`}
                 leading={
-                  <span className="title-small tabular w-6 text-center text-on-surface-variant">
-                    {i + 1}
-                  </span>
+                  <>
+                    <span className="title-small tabular w-6 text-center text-on-surface-variant">
+                      {i + 1}
+                    </span>
+                    <PlayerAvatar playerId={p.playerId} />
+                  </>
                 }
                 trailing={
                   <span className="title-medium tabular text-on-surface">
