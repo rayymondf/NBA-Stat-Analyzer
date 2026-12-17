@@ -4,11 +4,11 @@ Build a reliable NBA analytics portfolio project. Verify assumptions against cod
 
 ## Boundaries
 
-- Keep `/api/v1` backward compatible unless explicitly authorized otherwise. Centralize frontend API calls and maintain strict TypeScript.
-- Add or update meaningful tests for behavior changes. Default tests must be offline; mock NBA.com, Gemini, and other external services.
+- Keep existing `/api` routes and response fields backward compatible (additive changes only) unless explicitly authorized otherwise. Centralize web API calls in `app/src/web/lib/queries.ts` and maintain strict TypeScript.
+- Add or update meaningful tests for behavior changes. Default tests must be offline: app tests use the seeded database in `app/tests/fixtures/seed.ts`; pipeline tests never call NBA.com.
 - Preserve temporal and game boundaries in ML evaluation; report data version, time boundaries, baseline, uncertainty, and relevant slice regressions. Never promote a candidate failing its recorded gate without explicit, documented instruction.
-- Verify configured SHA-256 before deserializing a remote model artifact. Keep secrets out of source, logs, fixtures, generated contracts, and docs.
-- Guard against unbounded retries, cache stampedes, blocking async I/O, unsafe concurrency, and redundant upstream calls. MCP tools must preserve read-only annotations and reuse existing cached services.
+- `pipeline/` is the only writer of `data/nba.db` and the only code that calls NBA.com; `app/` opens it read-only. `db/schema.sql` is the schema source of truth. Keep secrets out of source, logs, fixtures, and docs.
+- Guard against unbounded retries, redundant NBA.com calls during refresh, and unbounded caches. Every number shown in the UI or docs must come from the database or a measured run.
 - Avoid unpinned new dependencies. Measure performance or bundle changes before claiming a regression.
 
 ## Workflow
@@ -24,6 +24,6 @@ Run focused checks appropriate to changed behavior during iteration and before h
 
 For releases or significant cross-system changes, run the full gate below. CI and explicit user requirements remain authoritative; run broader checks whenever risk warrants them.
 
-Backend (`backend`): `uv sync --locked --extra dev`; `uv run ruff check app scripts tests`; `uv run mypy app`; `uv run pytest --cov=app --cov-report=term-missing`; `uv run python scripts/export_openapi.py`.
+App (`app`): `npm ci`; `npm run typecheck`; `npm run lint`; `npm test`; `npm run build`.
 
-Frontend (`frontend`): `npm ci`; `npm run generate:api`; `npm run lint -- --deny-warnings`; `npm test`; `npm run build`.
+Pipeline (`pipeline`): `uv sync --locked`; `uv run ruff check .`; `uv run pytest -q`.

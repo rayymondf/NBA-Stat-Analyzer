@@ -1,215 +1,75 @@
 # NBA Stat Analyzer
 
-A production-oriented NBA analytics platform with a FastAPI service, strict
-TypeScript/React client, resilient NBA.com integration, and a leakage-resistant
-shot-quality ML pipeline.
+A small, fast NBA analytics app that runs on your own computer. Look up any
+player's season, shot chart, game log and on/off impact; compare 2–3 players
+side by side; see whether a player makes more shots than an average NBA shooter
+would on the same shots; and browse game box scores.
 
-The project is deliberately broader than a dashboard: it demonstrates a
-versioned API with typed parameters and errors, strict frontend domain types,
-deterministic testing, cache/concurrency controls, model governance, data
-lineage, observability, container delivery, and accessible product UX.
+Two parts:
 
-## Highlights
+- **`pipeline/`** (Python, offline): downloads NBA.com data into one SQLite
+  file, `data/nba.db`, and trains the shot model (xFG).
+- **`app/`** (TypeScript): reads that file, read-only, and serves the API and
+  the web pages at http://localhost:8000. It never calls NBA.com itself.
+  Only player photos are loaded by your browser from NBA.com's image server.
 
-- Eight player-analysis views, game investigations, comparisons, league
-  leaders, interactive shot charts, and an optional tool-grounded Gemini mode.
-- Versioned `/api/v1` FastAPI contract with RFC 7807-style errors, input
-  validation, request IDs, freshness headers, rate limits, Prometheus metrics,
-  health probes, retries, stale-if-error, single-flight, and circuit breaking.
-- Resumable team-season ingestion into verified raw Parquet partitions,
-  validated Hive-partitioned datasets, immutable manifests, read-only DuckDB
-  queries, and verified local/S3-compatible artifacts.
-- xFG v3 training code with date-grouped temporal folds, separate tuning and
-  calibration periods, out-of-fold empirical-Bayes priors, clustered bootstrap
-  intervals, calibration/drift/slice reports, file-backed MLflow tracking with a
-  gated model registry, and an atomic promotion gate.
-- Explicit, discriminated-union API DTOs for the model surface with strict
-  TypeScript client types derived directly from the generated OpenAPI, plus a
-  SHAP shot-difficulty explainer endpoint and UI panel.
-- Strict TypeScript, generated OpenAPI surface checks, TanStack Query async states,
-  accessible search/filter controls, lazy routes/tabs, and deterministic Vitest
-  coverage.
-- Pinned Python/Node dependencies, CI, scheduled retraining, GHCR publishing,
-  multi-stage non-root Docker image, Compose, and a Render Blueprint.
+## First-time setup (Windows)
 
-> Current artifact status: the deployed artifact is xFG **v2** (657,387 shots;
-> held-out Brier 0.2244, AUC 0.662). A v3 candidate was trained on a fresh 700k
-> regular-season + playoffs dataset (`shots-v1-426fd715aa4e`) and evaluated
-> against the recorded gate; it did **not** beat v2 and was **not** promoted, so
-> v2 remains deployed. See [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) and
-> [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md).
+1. Install **Node.js 24** (https://nodejs.org) and **uv**
+   (https://docs.astral.sh/uv/getting-started/installation/).
+2. In PowerShell, in this folder, run `.\setup.ps1`.
+3. Double-click **`refresh-data.bat`** to download the NBA data. The first run
+   takes a while; if it stops, run it again and it continues where it stopped.
+4. Train the shot model once (optional; the Model screen needs it):
+   `cd pipeline` then `uv run nba-pipeline train`.
 
-## Run it
+## Everyday use
 
-Prerequisites: Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js 24, and
-npm. Internet is needed for dependency installation and uncached NBA requests;
-the default test suites are offline.
+| To… | Do this |
+|---|---|
+| Start the app | Double-click **`start-app.bat`**. The browser opens http://localhost:8000. Close the window to stop it. |
+| Get the newest games | Double-click **`refresh-data.bat`**, then reload the page. |
+| Retrain the shot model | `cd pipeline` then `uv run nba-pipeline train`. A new model only replaces the old one if it passes its quality check. |
+| See what's in the database | `cd pipeline` then `uv run nba-pipeline status` |
 
-On Windows, the shortest setup is:
+## What's in the app
 
-```powershell
-.\setup.ps1
-.\start-app.bat
+- **Home:** player search, league leaders, latest games, data freshness.
+- **Players → player page:** season averages with percentiles against players
+  at the same position; tabs for shooting (shot chart, zones, defender
+  distance, shot clock), game log, and on/off impact.
+- **Compare:** 2–3 players side by side for one season.
+- **Model:** a player's shot-making compared with the shot model,
+  league-adjusted, with a 95% range and a plain-language reading.
+- **Games:** final scores by day, box scores and shot charts.
+
+## For developers
+
+```
+cd app
+npm run dev          # dev server with hot reload, http://localhost:8000
+npm run typecheck && npm run lint && npm test && npm run build
+
+cd pipeline
+uv run ruff check . && uv run pytest -q
 ```
 
-The equivalent manual setup is:
-
-```powershell
-git clone <your-repository-url>
-Set-Location NBA-Stat-Analyzer
-
-Set-Location backend
-uv sync --locked --extra dev
-Set-Location ..\frontend
-npm ci
-npm run build
-Set-Location ..
-
-backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --port 8000
-```
-
-Open <http://localhost:8000>. API docs are at <http://localhost:8000/docs>.
-The app still works without Gemini; copy `backend/.env.example` to
-`backend/.env` only when you need configuration overrides.
-
-For hot reload, run these in separate terminals:
-
-```powershell
-backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --port 8000
-```
-
-```powershell
-Set-Location frontend
-npm run dev
-```
-
-### Docker
-
-```powershell
-docker compose up --build
-```
-
-The image is multi-stage, runs as a non-root user, exposes a health check, and
-does not bake the ignored model, cache, dataset, or secrets into an image.
-Configure verified model bootstrap for production as described in
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
-
-## Data and ML workflow
-
-Run from `backend`:
-
-```powershell
-# Resume three seasons of team-level ingestion and combine the partitions.
-uv run nba-pipeline ingest --recent-seasons 3 --combined data/staging/shots.parquet
-
-# Validate, version, and atomically build the processed dataset.
-uv run nba-pipeline build data/staging/shots.parquet
-
-# Train a candidate. This saves evidence even when the gate fails.
-uv run nba-pipeline train data/processed/shots `
-  --dataset-version <version-from-data/manifests/shots.json>
-
-# Inspect the report, then promote only a passing, checksum-pinned candidate.
-uv run nba-pipeline evaluate data/models/xfg-v3-candidate.joblib
-uv run nba-pipeline promote data/models/xfg-v3-candidate.joblib `
-  --sha256 <candidate-sha256>
-```
-
-The checked-in `shots_export.csv` is a legacy human-readable v2 export. It does
-not contain the complete event identifiers required by the v3 data contract;
-run the resumable ingestion for a v3 candidate.
-
-Useful pipeline commands:
-
-```powershell
-uv run nba-pipeline --help
-uv run nba-pipeline validate <shots.csv-or-parquet>
-uv run nba-pipeline verify <source> <manifest.json>
-uv run nba-pipeline query data/processed/shots "SELECT SEASON, count(*) FROM shots GROUP BY 1"
-uv run nba-pipeline cache-prune-pipeline          # preview obsolete payloads
-uv run nba-pipeline cache-prune-pipeline --apply --vacuum
-```
-
-NBA statistics remain subject to NBA.com availability and terms. See the
-[`data card`](docs/DATA_CARD.md) before redistributing derived data.
-
-## Verify it
-
-```powershell
-Set-Location backend
-uv run ruff check app scripts tests load
-uv run mypy app
-uv run pytest --cov=app --cov-report=term-missing
-uv run python scripts/export_openapi.py
-
-Set-Location ..\frontend
-npm run generate:api
-npm run lint -- --deny-warnings
-npm test
-npm run build
-```
-
-The Locust workload is opt-in because it targets a running service:
-
-```powershell
-Set-Location backend
-uv sync --locked --extra load
-uv run locust -f load/locustfile.py --host http://localhost:8000
-```
-
-## Architecture
-
-```mermaid
-flowchart LR
-  Browser[React client] -->|typed /api/v1| API[FastAPI]
-  API --> Services[analytics services]
-  Services --> Client[NBA client controls]
-  Client --> Cache[(SQLite + memory LRU)]
-  Client --> NBA[NBA.com]
-  Services --> Model[xFG artifact]
-  Pipeline[resumable data + ML pipeline] --> Parquet[(versioned Parquet)]
-  Parquet --> Pipeline
-  Pipeline --> Gate{quality gate}
-  Gate -->|pass| Store[immutable artifact store]
-  Store -->|SHA-256 verified bootstrap| Model
-  API --> Metrics[health + Prometheus]
-```
-
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for request, data, model, and
-deployment boundaries.
-
-Current-season statistics are cached for up to 12 hours. The scheduled shot-data
-and model pipeline runs separately; its weekly schedule does not change the
-statistics refresh interval.
-
-## Project workflow
-
-Root and directory-specific `AGENTS.md` files define engineering safeguards and
-verification guidance. Choose checks and delegation to match the task and risk;
-local code and offline tests remain the source of truth. Codex, Claude Code and Kiro share role briefs and skills under `.agents/`.
-Each CLI has its own project adapters. See [current status](docs/CURRENT_STATUS.md)
-for documentation entry points and historical evidence.
-
-## Use it from your AI assistant (MCP)
-
-A local, read-only [MCP](https://modelcontextprotocol.io) server, `nba_stats`,
-lets an external AI client (Claude Desktop, Kiro, Cursor) call this project's NBA
-tools — player lookup, comparisons, shot profiles, league leaders, game
-investigations, and the xFG shot-quality estimate — grounded in live NBA data.
-It wraps the same backend logic the app uses, so it inherits the cache, rate
-limits, and validation.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File backend\mcp_servers\setup.ps1
-```
-
-The setup prints a ready-to-paste client config for your machine. The in-app
-Gemini Ask AI feature is separate and does not go through MCP. See
-[`backend/mcp_servers/README.md`](backend/mcp_servers/README.md) for the full
-guide and tool list.
+Tests are offline: the app's tests build a small made-up database from
+`db/schema.sql`; the pipeline's tests do not call NBA.com. CI
+(`.github/workflows/ci.yml`) runs the same checks.
 
 ## Documentation
 
-[Project status and guide index](docs/CURRENT_STATUS.md) covers usage, architecture, decisions, operations, data and model evidence.
+- [Architecture](docs/ARCHITECTURE.md): how the parts fit, the API, design decisions.
+- [Data card](pipeline/DATA_CARD.md): where every table comes from, counts, checks, limits.
+- [Model card](pipeline/MODEL_CARD.md): how the shot model is trained and evaluated, known issues.
+- [Rewrite log](docs/REVAMP.md): decisions and phase-by-phase evidence for this version.
+- [Current status](docs/CURRENT_STATUS.md): what's done and what's next.
 
-MIT licensed. This project is not affiliated with or endorsed by the NBA.
+The previous FastAPI + React version (`backend/`, `frontend/`) was removed in
+the cleanup phase; it is still in git history (last present in commit
+`0b61921`) and on `main` until this branch is merged.
+
+## License
+
+See [LICENSE](LICENSE).

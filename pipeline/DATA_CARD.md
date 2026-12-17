@@ -72,8 +72,8 @@ Corner 3 28,065 · Backcourt 631. There are 49 distinct `action_type` values.
   approximate; the cause of the small gap was not investigated further.
 - **Agreement with the previous app's dataset:** the 2024-25 and 2025-26 shot
   counts (219,527 / 219,160 regular season; 14,377 / 14,473 playoffs) are
-  identical to the counts recorded in the old `docs/MODEL_CARD.md` from an
-  independent ingestion.
+  identical to the counts recorded in the old app's `docs/MODEL_CARD.md`
+  (removed in the cleanup; in git history at `0b61921`) from an independent ingestion.
 - **No nulls** in shot location, zone or action type (checked: 0 nulls).
 - **Unit tests** (offline, fake API): `pipeline/tests/test_transform.py`,
   `test_refresh.py`.

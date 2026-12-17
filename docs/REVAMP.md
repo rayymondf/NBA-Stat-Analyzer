@@ -1,7 +1,7 @@
 # Revamp handoff (read this first in a new session)
 
 Single source of truth for the lightweight rewrite on branch **`revamp`**.
-Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 6, pending user review).
+Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 7).
 
 ## Goal
 
@@ -13,8 +13,8 @@ small, typed, fast app that is simple to use:
 - `app/` (TypeScript, online): reads that file (read-only) and serves the API +
   web UI on http://localhost:8000. It never calls NBA.com.
 
-The old `backend/` and `frontend/` stay untouched until the new app covers what
-the user wants, then they are deleted (Phase 7).
+The old `backend/` and `frontend/` were deleted in Phase 7 (last present in
+`0b61921`). Their untracked leftovers on disk are ignored by git.
 
 ## Decisions made by the user (do not re-ask)
 
@@ -60,12 +60,16 @@ app/src/server/          Hono API (create-app.ts, services/, db/schema.ts)
 app/src/web/             React UI (routes/, lib/api.ts)
 app/tests/               Vitest; tests use a made-up DB (tests/fixtures/seed.ts)
 refresh-data.bat         double-click: download latest data + score new shots
+start-app.bat            double-click: build the web pages and start the app
+setup.ps1                one-time install of app/ and pipeline/ dependencies
 ```
 
 ## How to run
 
 ```
+.\setup.ps1                              # once: npm ci + build, uv sync
 refresh-data.bat                         # or: cd pipeline && uv run nba-pipeline refresh
+start-app.bat                            # build + start, opens the browser
 cd pipeline && uv run nba-pipeline train # retrain; activates only if it passes its gate
 cd pipeline && uv run nba-pipeline status
 cd app && npm run dev                    # dev server, http://localhost:8000
@@ -74,8 +78,9 @@ cd app && npm run build && npm start     # production
 
 Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
 `cd pipeline && uv run ruff check . && uv run pytest -q`.
-(If a `VIRTUAL_ENV` from the old backend is set, prefix uv commands with
-`VIRTUAL_ENV=`.)
+CI (`.github/workflows/ci.yml`) runs the same checks on push and pull request.
+(If a `VIRTUAL_ENV` from the old backend is still set in your shell, prefix uv
+commands with `VIRTUAL_ENV=`.)
 
 ## Phase checklist
 
@@ -129,10 +134,27 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
       arrows), `/games/:id` (scoreboard, two box scores linking to players,
       two shot charts), "Latest games" card on Home, game-log dates link to
       games. Games is **not** a 5th nav destination (rule: 4). 45 tests.
-      First-load JS: home 118 KB, games 116 KB. **Pending user review.**
-- [ ] **7 Cleanup** ← NEXT (after 6 is approved) — delete `backend/`, `frontend/`, old Docker/render/CI;
-      new small CI; rewrite README/ARCHITECTURE; update `start-app.bat`.
-- [ ] **8 Hosting (future)** — ship `nba.db` with the app to a free host.
+      First-load JS: home 118 KB, games 116 KB. **Approved by the user on 2026-12-17.**
+- [x] **7 Cleanup** — removed from git: `backend/`, `frontend/`, `ui-review/`,
+      Dockerfile, docker-compose, `.dockerignore`, `render.yaml`, the old
+      pipeline and container-release workflows, and the old docs
+      (`DEPLOYMENT.md`, `MODEL_CARD.md`, `USER_GUIDE.md`; the new cards are
+      in `pipeline/`). New CI (app: typecheck, lint, test, build; pipeline:
+      ruff, pytest), dependabot for `app/` (npm) and `pipeline/` (uv).
+      Rewritten: README, ARCHITECTURE, CURRENT_STATUS, AGENTS.md checks,
+      `start-app.bat` (always rebuilds, then starts), `setup.ps1`.
+      `.gitignore` now ignores `backend/` and `frontend/` so leftovers
+      (old venv, old data, `backend/.env`) can never be committed.
+      Install fix found while testing `setup.ps1`: a clean `npm ci` tried to
+      compile better-sqlite3 from source (needs a C++ compiler) although it
+      ships `prebuilds/win32-x64.node`; `app/.npmrc` now sets
+      `ignore-scripts=true`. Removed unused `drizzle-kit`; `esbuild` 0.28.2 is
+      now a direct dev dependency (`npm run theme` needs it; it used to come
+      in through drizzle-kit). Verified: `setup.ps1` and `start-app.bat` run
+      end to end; app 45 tests, pipeline 16 tests.
+      **Not changed:** `docs/DATA_CARD.md` (old app's card; holds the
+      user's uncommitted edit) and the agent role briefs in `.agents/`.
+- [ ] **8 Hosting (future)** ← NEXT when the user wants it — ship `nba.db` with the app to a free host.
 
 UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
 Model); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
@@ -172,7 +194,8 @@ return JSON 404. Measured response time on the real DB: ≤ 50 ms.
 
 - Read this file, then `git log --oneline` on `revamp` to confirm the last phase.
 - Never run `git checkout -- .` or similar: the user keeps an uncommitted edit
-  in `docs/DATA_CARD.md`. Stage files explicitly.
+  in `docs/DATA_CARD.md` (a stray "o" before the title, asked about on
+  2026-12-17). Stage files explicitly.
 - Git Bash rewrites `/api/...` arguments into Windows paths: set
   `MSYS_NO_PATHCONV=1` before `curl` tests.
 - Windows console is cp1252; Python that prints player names needs

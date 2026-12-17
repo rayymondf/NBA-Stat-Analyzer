@@ -1,51 +1,36 @@
 # Project status
 
-## Where to start
+Last updated 2026-12-17, branch `revamp`.
 
-| Task | Reference |
-| --- | --- |
-| Run or demonstrate the app | [Setup](../README.md) and [user guide](USER_GUIDE.md) |
-| Trace a bug or review a design decision | [Architecture and measurements](ARCHITECTURE.md) |
-| Diagnose a failure or deploy | [Operations and security](DEPLOYMENT.md) |
-| Review ingestion or xFG | [Data card](DATA_CARD.md) and [model card](MODEL_CARD.md) |
-| Change the external NBA tools | [MCP guide](../backend/mcp_servers/README.md) |
-| Choose checks or delegate | [Project instructions](../AGENTS.md) |
+## Where things are
 
-## Last recorded baseline
+The lightweight rewrite (`app/` + `pipeline/`) has replaced the old FastAPI +
+React app. Phases 0–7 of [REVAMP.md](REVAMP.md) are done: data, model, API,
+design system, player screens, compare and model screens, games, cleanup.
 
-At `f7fa86b`, project records identify xFG v2 as incumbent. The v3 candidate was not promoted. Its test window starts 2026-02-21 and overlaps v2 training. A paired comparison needs a later holdout or an earlier incumbent. Verify runtime identity separately.
+| Task | Start here |
+|---|---|
+| Run or set up the app | [README](../README.md) |
+| Understand the code or the API | [Architecture](ARCHITECTURE.md) |
+| Data questions | [pipeline/DATA_CARD.md](../pipeline/DATA_CARD.md) |
+| Shot model questions | [pipeline/MODEL_CARD.md](../pipeline/MODEL_CARD.md) |
+| Decisions, phase evidence, rules for the next session | [REVAMP.md](REVAMP.md) |
 
-The app includes player lookup and comparison, completed-game investigation, shot-quality estimates and optional Gemini answers. Recent changes added playoff splits and descriptive defender and shot-clock buckets. Public tracking aggregates lack the event keys required to join those observations to individual shots. Historical 2014-15 shot logs do not cover the current dataset.
+## Next
 
-## Follow-up
+- **Phase 8 (future): free public hosting** with `data/nba.db` shipped next to
+  the app. Not started.
+- Merge `revamp` into `main` when the user is ready.
 
-- Check player-prior calibration and selection-window overlap before making stronger percentile claims.
-- Verify container startup on a Docker host. Previous review was static.
-- Reproduce UI issues on the affected screen before widening an audit.
-- Review dependency findings before release. On 2026-12-16, `npm audit --audit-level=high` at `f7fa86b` reported critical Vite and high react-router, source-map-js and undici findings. Recheck after updating dependencies.
+## Known limits
 
-## Switching between Codex, Claude Code and Kiro
+Listed with measurements in [REVAMP.md](REVAMP.md#known-issues--limits-measured)
+and the data and model cards. The largest: the shot model over-predicts the
+current season by about 0.9 points (cancelled in comparisons by the league
+adjustment), and most shots before 2026-05-17 were used to build the model.
 
-Start with the affected screen or service, the result you expect and a way to verify it. For routine work use one focused pass including tests and any handoff. The table lists optional specialists. Pick one per independent question and reuse existing findings. Open the same worktree in the next CLI. Check `git status -sb` and `git rev-parse --short HEAD` against the handoff. A different checkout will miss uncommitted work. Resume with "Read current status, inspect the diff and continue the next unverified step."
+## Not yet updated for the rewrite
 
-Maintain task instructions once in `.agents/roles/<role>.md`. The native entries in `.codex/agents`, `.claude/agents` and `.kiro/agents` select those briefs. Use one brief directly if native discovery is unavailable. Edit shared skills under `.agents/skills`. Claude and Kiro skill entries forward there. Use `nba-agent-workflow` for complex changes and handoffs.
-
-The UI and research agents use pinned Playwright and Context7 servers in Claude and Kiro. Codex uses existing registrations. Keep pins aligned when upgrading. Client trust, permissions, credentials and plugins remain local. No plugin is required. See the MCP guide for optional NBA client setup.
-
-| Request | Focus | Evidence |
-| --- | --- | --- |
-| Check a UI bug, including related layout issues | `live-ui-auditor` with Playwright | Reproduction, viewport, expected and observed behavior |
-| Inspect design only | `ui-design-validator` | Measured layout issues and relevant screenshots |
-| Review a fix | `bug-efficiency-validator` or `feature-test-author` | File and line or focused offline regression |
-| Verify a contract | `api-contract-verifier` | OpenAPI and generated types compared with Git |
-| Check ingestion or xFG | `nba-data-scraper` or `ml-model-evaluator` | Verified partitions or gate evidence |
-| Resolve an external question | `web-researcher` | Versioned source and applicability |
-| Reconcile multiple milestones | `docs-progress-tracker` | Change this page once, linking supporting evidence |
-
-Playwright covers routine browser checks. Use Context7 for library documentation and DevTools for specialized traces when available. The local NBA MCP serves external clients independently of Gemini. Use the repository's MCP builder for new server design and its skill creator for comparative skill evaluations. Routine app tasks need neither.
-
-## History
-
-The M3 redesign introduced shared controls, responsive navigation and lazy analytics. Later work added playoff ingestion and improved AI failure handling. For original logs, research, portfolio notes and decisions, use `git show f7fa86b:docs/PROGRESS.md` or list earlier files with `git ls-tree -r --name-only f7fa86b docs`.
-
-Update this page only when a milestone, blocker or next action changes. Cite the revision or evidence. Keep detailed metrics in their owning guide and routine history in Git.
+The agent role briefs in `.agents/roles/` (and their entries in `.claude/`,
+`.codex/`, `.kiro/`) still describe the old app (OpenAPI contract, MCP tools,
+Parquet ingestion). Review them before relying on those agents.

@@ -47,7 +47,7 @@
     "d3-array": "3.2.5",
     "d3-scale": "4.0.3",
     "d3-shape": "3.2.1",
-    "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",

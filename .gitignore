@@ -1,49 +1,30 @@
-# Python
-backend/venv/
-__pycache__/
-*.pyc
-backend/data/*.sqlite
-backend/data/*.sqlite-journal
-backend/data/models/
-backend/.env
-.env
-.env.*
-!.env.example
-frontend/.env*
-!frontend/.env.example
-backend/evals/results/*.json
-backend/.coverage
-backend/coverage.xml
-backend/.mypy_cache/
-backend/.pytest_cache/
-backend/.hypothesis/
-backend/.ruff_cache/
-backend/.venv/
-backend/mlruns/
-backend/data/processed/
-backend/data/raw/
-backend/data/staging/
-backend/data/manifests/
-backend/data/artifacts/
-.playwright-mcp/
-backend/data/*.sqlite-shm
-backend/data/*.sqlite-wal
-
-# Node
-frontend/node_modules/
-frontend/dist/
-frontend/coverage/
-
-# Misc
-.DS_Store
-*.log
-
-# Revamp (app/ + pipeline/)
+# Data and models (rebuilt by the pipeline; data/nba.db is ~139 MB)
 data/
+
+# App (TypeScript)
 app/node_modules/
 app/dist/
 app/test-results/
 app/playwright-report/
+
+# Pipeline (Python)
 pipeline/.venv/
 pipeline/.pytest_cache/
 pipeline/.ruff_cache/
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Leftovers of the old app (backend/, frontend/) that were never in git
+backend/
+frontend/
+
+# Tools and misc
+.playwright-mcp/
+.ruff_cache/
+.DS_Store
+*.log
