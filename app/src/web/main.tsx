@@ -2,13 +2,21 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { parsePlainSearch, stringifyPlainSearch } from "./lib/search.ts";
 import { routeTree } from "./routeTree.gen.ts";
 import "./styles.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5 * 60_000, retry: 1 } },
 });
-const router = createRouter({ routeTree, context: { queryClient } });
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  // Plain query strings (?ids=1,2&season=2025-26) instead of the default JSON encoding,
+  // which would turn ids=1641705 into ids="1641705". Each route validates its own values.
+  parseSearch: parsePlainSearch,
+  stringifySearch: stringifyPlainSearch,
+});
 
 declare module "@tanstack/react-router" {
   interface Register {

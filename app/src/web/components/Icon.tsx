@@ -1,5 +1,6 @@
 /** Material Symbols (Rounded, weight 400) inlined as SVG: only the icons listed here ship. */
 
+import add from "@material-symbols/svg-400/rounded/add.svg?raw";
 import analytics from "@material-symbols/svg-400/rounded/analytics.svg?raw";
 import analyticsFill from "@material-symbols/svg-400/rounded/analytics-fill.svg?raw";
 import arrowBack from "@material-symbols/svg-400/rounded/arrow_back.svg?raw";
@@ -24,6 +25,7 @@ import trendingDown from "@material-symbols/svg-400/rounded/trending_down.svg?ra
 import trendingUp from "@material-symbols/svg-400/rounded/trending_up.svg?raw";
 
 const ICONS = {
+  add,
   analytics,
   analyticsFill,
   arrowBack,

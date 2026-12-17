@@ -201,3 +201,22 @@ body {
 input[type="search"]::-webkit-search-cancel-button {
   appearance: none;
 }
+
+/* Player colours for Compare (validated for colour-blind separation on light and dark surfaces). */
+:root {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+  }
+}
+:root[data-theme="dark"] {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+}

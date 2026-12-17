@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { parseIds } from "../src/web/lib/ids.ts";
+import { axisLimit, rangeStart, verdict } from "../src/web/lib/model.ts";
+
+describe("compare ids in the URL", () => {
+  it("keeps unique positive whole numbers, at most 3, in order", () => {
+    expect(parseIds("5,2,5,x,-1,1.5,9,7")).toEqual([5, 2, 9]);
+    expect(parseIds(undefined)).toEqual([]);
+    expect(parseIds("")).toEqual([]);
+  });
+});
+
+describe("player vs model wording", () => {
+  it("calls a result clear only when the whole 95% range is on one side of 0", () => {
+    expect(verdict([1.8, 9.9])).toBe("above");
+    expect(verdict([-6, -0.1])).toBe("below");
+    expect(verdict([-0.5, 4.7])).toBe("unclear");
+    expect(verdict([0, 3])).toBe("unclear");
+  });
+
+  it("reads the test start date from the model's range", () => {
+    expect(rangeStart("2026-05-17..2026-12-16")).toBe("2026-05-17");
+    expect(rangeStart("garbage")).toBeNull();
+  });
+
+  it("uses a symmetric axis rounded up to 5, never narrower than 5", () => {
+    expect(axisLimit([1.2, -3])).toBe(5);
+    expect(axisLimit([9.9, -21])).toBe(25);
+  });
+});
+
+describe("plain URL search strings", async () => {
+  const { parsePlainSearch, stringifyPlainSearch } = await import("../src/web/lib/search.ts");
+
+  it("writes numbers and lists without JSON quotes and skips empty values", () => {
+    expect(stringifyPlainSearch({ ids: "1641705", season: undefined, player: 2544 })).toBe(
+      "?ids=1641705&player=2544",
+    );
+    expect(stringifyPlainSearch({ ids: "1,2,3", seasonType: "Playoffs" })).toBe(
+      "?ids=1,2,3&seasonType=Playoffs",
+    );
+    expect(stringifyPlainSearch({})).toBe("");
+  });
+
+  it("reads them back as text", () => {
+    expect(parsePlainSearch("?ids=1,2&seasonType=Regular+Season")).toEqual({
+      ids: "1,2",
+      seasonType: "Regular Season",
+    });
+  });
+});

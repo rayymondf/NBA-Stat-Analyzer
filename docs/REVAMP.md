@@ -1,7 +1,7 @@
 # Revamp handoff (read this first in a new session)
 
 Single source of truth for the lightweight rewrite on branch **`revamp`**.
-Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 4b, pending user review).
+Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 5, pending user review).
 
 ## Goal
 
@@ -99,10 +99,26 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
       `TrendChart.tsx` (d3 line). All API calls go through `web/lib/queries.ts`.
       New API: `GET /leaders`; `/players/:id/impact` rows gained `teamAbbr`.
       35 tests. Checked with Playwright at 1280 px and 360/390 px, light and
-      dark: no sideways scrolling. **Pending user review.**
-- [ ] **5 Compare + Model screens** ← NEXT (after 4b is approved) — 2–3 players side by side; one headline
-      league-adjusted number with its range, zone breakdown, "how to read this".
-- [ ] **6 Games (light)** — needs a small games API (not built yet).
+      dark: no sideways scrolling. **Approved by the user on 2026-12-17**
+      (with the search-focus fix and player photos, `16495e8`).
+- [x] **5 Compare + Model screens** — `/compare?ids=a,b[,c]&season=&seasonType=`:
+      pick 2–3 players (input chips + search in "pick" mode), side-by-side
+      table with the best value per row highlighted, percentile bars per
+      player. Player colours `--series-1..3` in `styles.css` (blue, orange,
+      aqua; checked with the dataviz validator on our light and dark
+      surfaces: colour-blind separation passes; in light mode orange/aqua are
+      below 3:1 contrast, so every bar also prints its number).
+      `/model?player=&season=&seasonType=`: headline league-adjusted number
+      with its 95% range and a plain verdict (`web/lib/model.ts`), tiles for
+      made / expected / league gap, zone forest plot
+      (`components/charts/RangeChart.tsx`; zones under 20 shots listed, not
+      drawn), "How to read this" with the player's own numbers, model facts
+      from `model_info`. Player page got "Compare" and "Vs model" buttons.
+      Router now writes plain query strings (`web/lib/search.ts`) instead of
+      JSON (`ids="123"`). Checked: Dončić 2026-27 shows +5.8 (range +1.8 to
+      +9.9), same as MODEL_CARD.md. 41 tests. First-load JS (gzip): home
+      116 KB, compare 119 KB, model 127 KB. **Pending user review.**
+- [ ] **6 Games (light)** ← NEXT (after 5 is approved) — needs a small games API (not built yet).
 - [ ] **7 Cleanup** — delete `backend/`, `frontend/`, old Docker/render/CI;
       new small CI; rewrite README/ARCHITECTURE; update `start-app.bat`.
 - [ ] **8 Hosting (future)** — ship `nba.db` with the app to a free host.
@@ -110,7 +126,7 @@ Checks: `cd app && npx tsc --noEmit && npx biome check . && npx vitest run`;
 UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
 Model); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
 plain-language labels with short explanations; light + dark themes; keyboard
-and contrast accessible; first-load JS < 150 KB gzipped (home page: 115 KB measured after 4b; the
+and contrast accessible; first-load JS < 150 KB gzipped (measured after 5: home 116 KB, model 127 KB; the
 player page adds an 18 KB chunk when opened).
 Verify with Playwright screenshots at phone and desktop width.
 

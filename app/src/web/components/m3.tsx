@@ -130,6 +130,35 @@ export function FilterChip({
   );
 }
 
+/** M3 input chip: something the user added (e.g. a player), removable with its x button. */
+export function InputChip({
+  leading,
+  children,
+  onRemove,
+  removeLabel,
+}: {
+  leading?: ReactNode;
+  children: ReactNode;
+  onRemove: () => void;
+  removeLabel: string;
+}) {
+  return (
+    <span className="label-large inline-flex h-8 items-center gap-2 rounded-sm border border-outline-variant pr-1 pl-1 text-on-surface-variant">
+      {leading}
+      <span className="pl-1">{children}</span>
+      <button
+        type="button"
+        aria-label={removeLabel}
+        title={removeLabel}
+        onClick={onRemove}
+        className="state-layer inline-flex size-6 items-center justify-center rounded-full"
+      >
+        <Icon name="close" size={18} />
+      </button>
+    </span>
+  );
+}
+
 export function SegmentedButton<T extends string>({
   options,
   value,

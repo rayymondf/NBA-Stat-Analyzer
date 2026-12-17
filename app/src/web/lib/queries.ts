@@ -85,3 +85,12 @@ export const impactQuery = (playerId: number, season: string | undefined) =>
 export type Profile = InferResponseType<(typeof api.players)[":id"]["$get"], 200>;
 export type Shooting = InferResponseType<(typeof api.players)[":id"]["shooting"]["$get"], 200>;
 export type Game = InferResponseType<(typeof api.players)[":id"]["games"]["$get"], 200>[number];
+
+export const modelQuery = (playerId: number, f: SeasonFilter) =>
+  queryOptions({
+    queryKey: ["model", playerId, f],
+    queryFn: async () =>
+      read(api.model[":id"].$get({ param: id(playerId), query: seasonQuery(f) })),
+    placeholderData: keepPreviousData,
+  });
+export type ModelResult = InferResponseType<(typeof api.model)[":id"]["$get"], 200>;

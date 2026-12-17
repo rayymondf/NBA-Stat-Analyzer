@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { Icon } from "../components/Icon.tsx";
 import {
   EmptyState,
   ErrorState,
@@ -108,6 +109,22 @@ function PlayerPage() {
             <h1 className="headline-medium truncate">{player.name}</h1>
             {bio && <p className="body-medium text-on-surface-variant">{bio}</p>}
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/compare"
+            search={{ ids: String(playerId) }}
+            className="state-layer label-large inline-flex h-10 items-center gap-2 rounded-full bg-secondary-container px-4 text-on-secondary-container"
+          >
+            <Icon name="compare" size={18} /> Compare
+          </Link>
+          <Link
+            to="/model"
+            search={{ player: playerId }}
+            className="state-layer label-large inline-flex h-10 items-center gap-2 rounded-full bg-secondary-container px-4 text-on-secondary-container"
+          >
+            <Icon name="analytics" size={18} /> Vs model
+          </Link>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {played.length > 0 && (
