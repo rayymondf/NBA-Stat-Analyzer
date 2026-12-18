@@ -92,13 +92,47 @@ export function dayLabel(iso: string, today: string): string {
   });
 }
 
-/** Tip-off in the viewer's local time, e.g. "7:00 PM"; null if not announced. */
-export function tipoffTime(utc: string | null): string | null {
+/**
+ * Tip-off in the viewer's time zone with the zone shown, e.g. "7:00 PM EST";
+ * null if not announced. `timeZone` is only passed by tests.
+ */
+export function tipoffTime(utc: string | null, timeZone?: string): string | null {
   if (!utc) return null;
   const d = new Date(utc);
   return Number.isNaN(d.getTime())
     ? null
-    : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    : d.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short",
+        ...(timeZone ? { timeZone } : {}),
+      });
+}
+
+/**
+ * The calendar day a game falls on in the viewer's time zone (from its tip-off),
+ * so a late game is listed under the right day; NBA.com's US Eastern date if no time.
+ */
+export function localGameDate(
+  game: { date: string; tipoffUtc: string | null },
+  timeZone?: string,
+): string {
+  if (!game.tipoffUtc) return game.date;
+  const d = new Date(game.tipoffUtc);
+  if (Number.isNaN(d.getTime())) return game.date;
+  // en-CA formats dates as YYYY-MM-DD.
+  return d.toLocaleDateString("en-CA", timeZone ? { timeZone } : {});
+}
+
+/** The viewer's time zone, e.g. "Eastern Standard Time (EST)". */
+export function viewerTimeZone(now = new Date()): string {
+  const short = now.toLocaleTimeString("en-US", { timeZoneName: "short" }).split(" ").at(-1);
+  const long = now
+    .toLocaleTimeString("en-US", { timeZoneName: "long" })
+    .split(" ")
+    .slice(2)
+    .join(" ");
+  return long && short && long !== short ? `${long} (${short})` : (short ?? "your time zone");
 }
 
 /** "12-13" team record, or null when unknown. */

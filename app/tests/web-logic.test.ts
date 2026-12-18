@@ -81,3 +81,21 @@ describe("games page helpers", async () => {
     expect(record(null, 3)).toBeNull();
   });
 });
+
+describe("game times and time zones", async () => {
+  const { tipoffTime, localGameDate } = await import("../src/web/lib/format.ts");
+  // 7:00 pm US Eastern on Dec 17 is 00:00 UTC on Dec 18.
+  const game = { date: "2026-12-17", tipoffUtc: "2026-12-18T00:00:00Z" };
+
+  it("shows tip-off with the time zone name", () => {
+    expect(tipoffTime(game.tipoffUtc, "America/New_York")).toBe("7:00 PM EST");
+    expect(tipoffTime(game.tipoffUtc, "America/Los_Angeles")).toBe("4:00 PM PST");
+    expect(tipoffTime(null)).toBeNull();
+  });
+
+  it("lists a game under the day it happens in the viewer's time zone", () => {
+    expect(localGameDate(game, "America/New_York")).toBe("2026-12-17");
+    expect(localGameDate(game, "Europe/London")).toBe("2026-12-18");
+    expect(localGameDate({ date: "2026-12-17", tipoffUtc: null })).toBe("2026-12-17");
+  });
+});

@@ -15,7 +15,14 @@ import {
   SelectField,
 } from "../components/m3.tsx";
 import { TeamLogo } from "../components/TeamLogo.tsx";
-import { addDays, dayLabel, localIsoDate, type SeasonType } from "../lib/format.ts";
+import {
+  addDays,
+  dayLabel,
+  localGameDate,
+  localIsoDate,
+  type SeasonType,
+  viewerTimeZone,
+} from "../lib/format.ts";
 import { type ScheduledGame, scheduleQuery, type Team, teamsQuery } from "../lib/queries.ts";
 import { matchTeams } from "../lib/teams.ts";
 
@@ -104,6 +111,9 @@ function GamesPage() {
         <h1 className="headline-medium">Games</h1>
         <p className="body-medium mt-1 text-on-surface-variant">
           Upcoming games and final scores. Search a team or use the filters to find a game.
+        </p>
+        <p className="body-small mt-1 text-on-surface-variant">
+          Times and days are shown in your time zone: {viewerTimeZone()}.
         </p>
       </div>
 
@@ -224,9 +234,7 @@ function TeamSearch({
     <div className="flex flex-col gap-2">
       <SearchBar
         label="Search teams"
-        placeholder={
-          full ? "Remove a team to search another" : "Search teams, e.g. Lakers"
-        }
+        placeholder={full ? "Remove a team to search another" : "Search teams, e.g. Lakers"}
         value={q}
         onChange={setQ}
       />
@@ -374,12 +382,13 @@ function Section({
   today: string;
   onMore: () => void;
 }) {
-  const days: { date: string; games: ScheduledGame[] }[] = [];
+  // Group by the day in the viewer's time zone, keeping the list's order.
+  const byDay = new Map<string, ScheduledGame[]>();
   for (const g of games) {
-    const last = days.at(-1);
-    if (last?.date === g.date) last.games.push(g);
-    else days.push({ date: g.date, games: [g] });
+    const day = localGameDate(g);
+    byDay.set(day, [...(byDay.get(day) ?? []), g]);
   }
+  const days = [...byDay].map(([date, list]) => ({ date, games: list }));
   return (
     <section aria-label={title} className="flex flex-col gap-4">
       <h2 className="title-large">

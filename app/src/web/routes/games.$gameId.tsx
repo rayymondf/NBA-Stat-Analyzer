@@ -11,7 +11,7 @@ import {
   LinearProgress,
 } from "../components/m3.tsx";
 import { TeamLogo } from "../components/TeamLogo.tsx";
-import { date, num, pct, record, signed, tipoffTime } from "../lib/format.ts";
+import { date, localGameDate, num, pct, record, signed, tipoffTime } from "../lib/format.ts";
 import { type GameDetail, type GameInfo, gameInfoQuery, gameQuery } from "../lib/queries.ts";
 
 export const Route = createFileRoute("/games/$gameId")({ component: GamePage });
@@ -141,7 +141,7 @@ function Scoreboard({ info: i }: { info: GameInfo }) {
   return (
     <Card variant="filled">
       <p className="body-medium text-center text-on-surface-variant">
-        {date(i.date)} · {i.season} {typeLabel.toLowerCase()}
+        {date(localGameDate(i))} · {i.season} {typeLabel.toLowerCase()}
         {i.label ? ` · ${i.label}` : ""}
         {i.seriesText ? ` · ${i.seriesText}` : ""}
       </p>
