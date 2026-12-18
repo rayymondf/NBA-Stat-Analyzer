@@ -1,79 +1,407 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { GameCard } from "../components/GameCard.tsx";
-import { EmptyState, ErrorState, IconButton, LinearProgress } from "../components/m3.tsx";
-import { date as formatDate } from "../lib/format.ts";
-import { gamesOnDateQuery } from "../lib/queries.ts";
+import { Icon } from "../components/Icon.tsx";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  InputChip,
+  LinearProgress,
+  ListItem,
+  SearchBar,
+  SegmentedButton,
+  SelectField,
+} from "../components/m3.tsx";
+import { TeamLogo } from "../components/TeamLogo.tsx";
+import { addDays, dayLabel, localIsoDate, type SeasonType } from "../lib/format.ts";
+import { type ScheduledGame, scheduleQuery, type Team, teamsQuery } from "../lib/queries.ts";
+import { matchTeams } from "../lib/teams.ts";
+
+type Search = {
+  teams?: string;
+  status?: "upcoming" | "final";
+  from?: string;
+  to?: string;
+  seasonType?: SeasonType;
+};
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 export const Route = createFileRoute("/games/")({
-  validateSearch: (s: Record<string, unknown>): { date?: string } =>
-    typeof s.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? { date: s.date } : {},
+  validateSearch: (s: Record<string, unknown>): Search => {
+    const teams =
+      typeof s.teams === "string"
+        ? s.teams
+            .split(",")
+            .map((t) => t.trim().toUpperCase())
+            .filter((t) => /^[A-Z]{2,4}$/.test(t))
+            .slice(0, 2)
+            .join(",")
+        : "";
+    return {
+      ...(teams ? { teams } : {}),
+      ...(s.status === "upcoming" || s.status === "final" ? { status: s.status } : {}),
+      ...(typeof s.from === "string" && ISO.test(s.from) ? { from: s.from } : {}),
+      ...(typeof s.to === "string" && ISO.test(s.to) ? { to: s.to } : {}),
+      ...(s.seasonType === "Playoffs" || s.seasonType === "Regular Season"
+        ? { seasonType: s.seasonType }
+        : {}),
+    };
+  },
   component: GamesPage,
 });
 
-function weekday(iso: string) {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" });
+const PAGE = 24;
+
+/** Date-range presets, worked out from today's date. */
+function presets(today: string) {
+  return [
+    { value: "any", label: "Any time", from: undefined, to: undefined },
+    { value: "next7", label: "Next 7 days", from: today, to: addDays(today, 6) },
+    { value: "last7", label: "Last 7 days", from: addDays(today, -6), to: today },
+    { value: "last30", label: "Last 30 days", from: addDays(today, -29), to: today },
+    { value: "custom", label: "Custom dates", from: undefined, to: undefined },
+  ] as const;
 }
 
 function GamesPage() {
-  const { date } = Route.useSearch();
+  const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const day = useQuery(gamesOnDateQuery(date));
-  const data = day.data;
-  const go = (d: string | null) => d && navigate({ search: { date: d } });
+  const today = localIsoDate(new Date());
+  const teams = useQuery(teamsQuery());
+  const [customOpen, setCustomOpen] = useState(false);
+
+  const set = (patch: Partial<Search>) =>
+    navigate({ search: (s) => ({ ...s, ...patch }), replace: true });
+  const teamList: Team[] = teams.data ?? [];
+  const abbrs: string[] = search.teams ? search.teams.split(",") : [];
+  const chosen: Team[] = abbrs.flatMap((abbr) => teamList.filter((t) => t.abbr === abbr));
+  const setTeams = (list: string[]) => set({ teams: list.length ? list.join(",") : undefined });
+
+  const ranges = presets(today);
+  const range =
+    ranges.find((r) => r.value !== "custom" && r.from === search.from && r.to === search.to)
+      ?.value ?? "custom";
+  const showCustom = customOpen || range === "custom";
+  const filtered = Boolean(
+    search.teams || search.status || search.from || search.to || search.seasonType,
+  );
+
+  const base = {
+    teams: search.teams,
+    from: search.from,
+    to: search.to,
+    seasonType: search.seasonType,
+  };
+  const showUpcoming = search.status !== "final";
+  const showFinished = search.status !== "upcoming";
 
   return (
     <div className="flex flex-col gap-4 pt-2">
       <div>
         <h1 className="headline-medium">Games</h1>
         <p className="body-medium mt-1 text-on-surface-variant">
-          Final scores from the downloaded data. Pick a game for its box score and shot charts.
+          Upcoming games and final scores. Search a team or use the filters to find a game.
         </p>
       </div>
-      <div className="flex items-center gap-2">
-        <IconButton
-          icon="chevronLeft"
-          label="Earlier game day"
-          disabled={!data?.prevDate}
-          onClick={() => go(data?.prevDate ?? null)}
+
+      <TeamSearch
+        teams={teamList}
+        chosen={chosen}
+        onAdd={(t) => setTeams([...chosen.map((c) => c.abbr), t.abbr])}
+      />
+
+      {chosen.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Chosen teams">
+          {chosen.map((t) => (
+            <InputChip
+              key={t.abbr}
+              removeLabel={`Remove ${t.city} ${t.name}`}
+              onRemove={() => setTeams(chosen.filter((c) => c !== t).map((c) => c.abbr))}
+              leading={<TeamLogo teamId={t.teamId} abbr={t.abbr} size={24} />}
+            >
+              {t.city} {t.name}
+            </InputChip>
+          ))}
+          {chosen.length === 2 && (
+            <span className="body-small text-on-surface-variant">Games between these teams</span>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Filters">
+        <SegmentedButton
+          label="Show"
+          value={search.status ?? "all"}
+          options={[
+            { value: "all", label: "All" },
+            { value: "upcoming", label: "Upcoming" },
+            { value: "final", label: "Finished" },
+          ]}
+          onChange={(v) => set({ status: v === "all" ? undefined : v })}
         />
-        <p className="title-medium min-w-0 flex-1 text-center" aria-live="polite">
-          {data?.date ? `${weekday(data.date)}, ${formatDate(data.date)}` : "…"}
-        </p>
-        <IconButton
-          icon="chevronRight"
-          label="Later game day"
-          disabled={!data?.nextDate}
-          onClick={() => go(data?.nextDate ?? null)}
+        <SelectField
+          label="Dates"
+          value={showCustom ? "custom" : range}
+          options={ranges.map((r) => ({ value: r.value, label: r.label }))}
+          onChange={(v) => {
+            const r = ranges.find((x) => x.value === v);
+            setCustomOpen(v === "custom");
+            if (r && v !== "custom") set({ from: r.from, to: r.to });
+          }}
         />
+        <SelectField
+          label="Season type"
+          value={search.seasonType ?? "any"}
+          options={[
+            { value: "any", label: "Any" },
+            { value: "Regular Season", label: "Regular season" },
+            { value: "Playoffs", label: "Playoffs" },
+          ]}
+          onChange={(v) => set({ seasonType: v === "any" ? undefined : (v as SeasonType) })}
+        />
+        {filtered && (
+          <Button
+            variant="text"
+            onClick={() => {
+              setCustomOpen(false);
+              navigate({ search: {}, replace: true });
+            }}
+          >
+            Clear filters
+          </Button>
+        )}
       </div>
-      {day.isFetching && <LinearProgress />}
-      {day.error ? <ErrorState error={day.error} /> : null}
-      {data && data.games.length === 0 && (
-        <EmptyState
-          icon="calendar"
-          title={data.date ? "No games on this day" : "No games yet"}
-          body={
-            data.date
-              ? "Use the arrows to go to the nearest day with games."
-              : "Run refresh-data.bat to download games."
-          }
+
+      {showCustom && (
+        <div className="flex flex-wrap items-center gap-3">
+          <DateField
+            label="From"
+            value={search.from}
+            max={search.to}
+            onChange={(v) => set({ from: v })}
+          />
+          <DateField
+            label="To"
+            value={search.to}
+            min={search.from}
+            onChange={(v) => set({ to: v })}
+          />
+        </div>
+      )}
+
+      <Results
+        upcoming={showUpcoming ? { ...base, status: "upcoming" } : null}
+        finished={showFinished ? { ...base, status: "final" } : null}
+        today={today}
+        onClear={() => {
+          setCustomOpen(false);
+          navigate({ search: {}, replace: true });
+        }}
+      />
+    </div>
+  );
+}
+
+/** Search box that suggests teams; picking one adds it as a filter (up to 2). */
+function TeamSearch({
+  teams,
+  chosen,
+  onAdd,
+}: {
+  teams: Team[];
+  chosen: Team[];
+  onAdd: (t: Team) => void;
+}) {
+  const [q, setQ] = useState("");
+  const full = chosen.length >= 2;
+  const matches = matchTeams(teams, q)
+    .filter((t) => !chosen.includes(t))
+    .slice(0, 6);
+  return (
+    <div className="flex flex-col gap-2">
+      <SearchBar
+        label="Search teams"
+        placeholder={
+          full ? "Remove a team to search another" : "Search teams, e.g. Lakers"
+        }
+        value={q}
+        onChange={setQ}
+      />
+      {q.trim() && !full && (
+        <div className="overflow-hidden rounded-md bg-surface-container-low">
+          {matches.length === 0 ? (
+            <p className="body-medium px-4 py-4 text-on-surface-variant">No team matches “{q}”.</p>
+          ) : (
+            <ul aria-label="Matching teams">
+              {matches.map((t) => (
+                <li key={t.teamId}>
+                  <ListItem
+                    headline={`${t.city} ${t.name}`}
+                    supporting={t.abbr}
+                    leading={<TeamLogo teamId={t.teamId} abbr={t.abbr} size={32} />}
+                    trailing={<Icon name="add" className="text-on-surface-variant" />}
+                    onClick={() => {
+                      onAdd(t);
+                      setQ("");
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DateField({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  min?: string;
+  max?: string;
+  onChange: (v: string | undefined) => void;
+}) {
+  return (
+    <label className="relative inline-flex h-10 items-center rounded-xs border border-outline focus-within:border-2 focus-within:border-primary">
+      <span className="label-small absolute -top-2 left-3 bg-surface px-1 text-on-surface-variant">
+        {label}
+      </span>
+      <input
+        type="date"
+        value={value ?? ""}
+        min={min}
+        max={max}
+        onChange={(e) => onChange(e.target.value || undefined)}
+        className="body-large h-full bg-transparent px-3 text-on-surface outline-none"
+      />
+    </label>
+  );
+}
+
+type SectionFilter = Omit<Parameters<typeof scheduleQuery>[0], "limit">;
+
+function Results({
+  upcoming,
+  finished,
+  today,
+  onClear,
+}: {
+  upcoming: SectionFilter | null;
+  finished: SectionFilter | null;
+  today: string;
+  onClear: () => void;
+}) {
+  const [upLimit, setUpLimit] = useState(PAGE);
+  const [finLimit, setFinLimit] = useState(PAGE);
+  // Queries always run (cheap, cached); a hidden section just isn't shown.
+  const up = useQuery({
+    ...scheduleQuery({ ...(upcoming ?? { status: "upcoming" }), limit: upLimit }),
+    enabled: Boolean(upcoming),
+  });
+  const fin = useQuery({
+    ...scheduleQuery({ ...(finished ?? { status: "final" }), limit: finLimit }),
+    enabled: Boolean(finished),
+  });
+
+  const error = up.error ?? fin.error;
+  if (error) return <ErrorState error={error} />;
+  const loading = (upcoming && !up.data) || (finished && !fin.data);
+  if (loading) return <LinearProgress />;
+
+  const upTotal = upcoming ? (up.data?.total ?? 0) : 0;
+  const finTotal = finished ? (fin.data?.total ?? 0) : 0;
+  if (upTotal + finTotal === 0) {
+    return (
+      <EmptyState
+        icon="event"
+        title="No games match these filters"
+        body="Try another team or date range, or clear the filters."
+        action={
+          <Button variant="tonal" onClick={onClear}>
+            Clear filters
+          </Button>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      {(up.isFetching || fin.isFetching) && <LinearProgress />}
+      {upTotal > 0 && up.data && (
+        <Section
+          title="Upcoming"
+          total={upTotal}
+          games={up.data.games}
+          today={today}
+          onMore={() => setUpLimit((n) => n + PAGE)}
         />
       )}
-      {data && data.games.length > 0 && (
-        <>
-          <p className="body-small text-on-surface-variant">
-            {data.games.length} {data.games.length === 1 ? "game" : "games"}
-          </p>
+      {finTotal > 0 && fin.data && (
+        <Section
+          title="Finished"
+          total={finTotal}
+          games={fin.data.games}
+          today={today}
+          onMore={() => setFinLimit((n) => n + PAGE)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Games grouped by day, with a "Show more" button when more are available. */
+function Section({
+  title,
+  total,
+  games,
+  today,
+  onMore,
+}: {
+  title: string;
+  total: number;
+  games: ScheduledGame[];
+  today: string;
+  onMore: () => void;
+}) {
+  const days: { date: string; games: ScheduledGame[] }[] = [];
+  for (const g of games) {
+    const last = days.at(-1);
+    if (last?.date === g.date) last.games.push(g);
+    else days.push({ date: g.date, games: [g] });
+  }
+  return (
+    <section aria-label={title} className="flex flex-col gap-4">
+      <h2 className="title-large">
+        {title} <span className="body-medium text-on-surface-variant">({total})</span>
+      </h2>
+      {days.map((d) => (
+        <div key={d.date} className="flex flex-col gap-2">
+          <h3 className="title-small text-on-surface-variant">{dayLabel(d.date, today)}</h3>
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.games.map((g) => (
+            {d.games.map((g) => (
               <li key={g.gameId}>
                 <GameCard game={g} />
               </li>
             ))}
           </ul>
-        </>
+        </div>
+      ))}
+      {games.length < total && (
+        <Button variant="outlined" className="self-center" onClick={onMore}>
+          Show more ({total - games.length} left)
+        </Button>
       )}
-    </div>
+    </section>
   );
 }

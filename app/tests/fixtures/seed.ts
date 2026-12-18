@@ -14,6 +14,10 @@ export const AVERAGE = 2; // guard, makes 40% vs 50% expected (same as league)
 export const CENTER = 9;
 export const GAME1 = "0022500001"; // 2025-10-30, BOS (home) 30 - 25 NYK
 export const GAME2 = "0022500002"; // 2025-11-02, BOS (home) 40 - 35 NYK
+export const NO_BOX = "0022500004"; // 2025-11-08, final in the schedule, no box score downloaded
+export const UPCOMING1 = "0022500005"; // 2025-11-12, NYK at BOS
+export const UPCOMING2 = "0022500006"; // 2025-11-20, BOS at NYK
+export const PLAYOFF = "0042500101"; // 2026-04-20, tip-off not announced
 
 export function seedDb(opts: { withModel?: boolean } = {}): string {
   const path = join(mkdtempSync(join(tmpdir(), "nba-test-")), "test.db");
@@ -90,6 +94,78 @@ export function seedDb(opts: { withModel?: boolean } = {}): string {
     `INSERT INTO on_off VALUES (?, 10, ?, 'On', 60, 2000, 118, 110, 8),
                                (?, 10, ?, 'Off', 60, 900, 110, 112, -2)`,
   ).run(SEASON, STAR, SEASON, STAR);
+  // Schedule: the two finished games, one finished game without box scores yet,
+  // and upcoming games (regular season and playoffs).
+  const insSched = db.prepare(
+    `INSERT INTO schedule VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 3, 1, 1, 3, 'TD Garden', 'Boston', '', '')`,
+  );
+  insSched.run(
+    GAME1,
+    SEASON,
+    "Regular Season",
+    "2025-10-30",
+    "2025-10-30T23:30:00Z",
+    3,
+    "Final",
+    10,
+    20,
+    30,
+    25,
+  );
+  insSched.run(
+    GAME2,
+    SEASON,
+    "Regular Season",
+    "2025-11-02",
+    "2025-11-02T23:30:00Z",
+    3,
+    "Final",
+    10,
+    20,
+    40,
+    35,
+  );
+  insSched.run(
+    NO_BOX,
+    SEASON,
+    "Regular Season",
+    "2025-11-08",
+    "2025-11-08T23:30:00Z",
+    3,
+    "Final",
+    20,
+    10,
+    101,
+    99,
+  );
+  insSched.run(
+    UPCOMING2,
+    SEASON,
+    "Regular Season",
+    "2025-11-20",
+    "2025-11-21T00:30:00Z",
+    1,
+    "7:30 pm ET",
+    20,
+    10,
+    null,
+    null,
+  );
+  insSched.run(
+    UPCOMING1,
+    SEASON,
+    "Regular Season",
+    "2025-11-12",
+    "2025-11-13T00:00:00Z",
+    1,
+    "7:00 pm ET",
+    10,
+    20,
+    null,
+    null,
+  );
+  insSched.run(PLAYOFF, SEASON, "Playoffs", "2026-04-20", null, 1, "TBD", 10, 20, null, null);
+
   // Same aggregation the pipeline runs (pipeline/nba_pipeline/train.py: update_league_totals).
   db.exec(`INSERT INTO league_zone_totals SELECT season, season_type, zone_basic, COUNT(*),
     SUM(made), COUNT(xfg), COALESCE(SUM(CASE WHEN xfg IS NOT NULL THEN made END), 0),

@@ -7,6 +7,7 @@ import {
   gamesQuery,
   leadersQuery,
   playerIdParam,
+  scheduleQuery,
   searchQuery,
   seasonQuery,
 } from "./params.ts";
@@ -14,6 +15,7 @@ import { createGameService } from "./services/games.ts";
 import { activeModel, lastRefresh, latestSeason, seasons } from "./services/meta.ts";
 import { createModelService } from "./services/model.ts";
 import { createPlayerService } from "./services/players.ts";
+import { createScheduleService } from "./services/schedule.ts";
 import { createShootingService } from "./services/shooting.ts";
 
 /** Services share one database and their in-memory caches. */
@@ -24,13 +26,14 @@ export function createServices(db: Db) {
     shooting: createShootingService(db),
     model: createModelService(db),
     games: createGameService(db),
+    schedule: createScheduleService(db),
   };
 }
 export type Services = ReturnType<typeof createServices>;
 
 /** Build the API around a database. Tests pass a small seeded database. */
 export function createApp(dbOrServices: Db | Services) {
-  const { db, players, shooting, model, games } =
+  const { db, players, shooting, model, games, schedule } =
     "players" in dbOrServices ? dbOrServices : createServices(dbOrServices);
 
   const resolveSeason = (season: string | undefined) => season ?? latestSeason(db);
@@ -52,8 +55,26 @@ export function createApp(dbOrServices: Db | Services) {
       const list = players.leaders(season, q.seasonType, q.stat, q.limit);
       return c.json({ season, seasonType: q.seasonType, stat: q.stat, players: list }, 200);
     })
+    .get("/teams", (c) => c.json(schedule.teams(), 200))
+    .get("/schedule", zValidator("query", scheduleQuery), (c) => {
+      const q = c.req.valid("query");
+      const byAbbr = new Map(schedule.teams().map((t) => [t.abbr, t.teamId]));
+      const teamIds = (q.teams ?? []).map((a) => byAbbr.get(a));
+      if (teamIds.some((id) => id === undefined)) {
+        return c.json({ error: `Unknown team: ${q.teams?.join(", ")}` }, 400);
+      }
+      if (q.from && q.to && q.from > q.to) {
+        return c.json({ error: "from must be on or before to" }, 400);
+      }
+      return c.json(schedule.list({ ...q, teamIds: teamIds as number[] }), 200);
+    })
     .get("/games", zValidator("query", gamesQuery), (c) => {
       return c.json(games.onDate(c.req.valid("query").date), 200);
+    })
+    .get("/games/:gameId/info", zValidator("param", gameIdParam), (c) => {
+      const info = schedule.byId(c.req.valid("param").gameId);
+      if (!info) return c.json({ error: "Game not found" }, 404);
+      return c.json(info, 200);
     })
     .get("/games/:gameId", zValidator("param", gameIdParam), (c) => {
       const game = games.detail(c.req.valid("param").gameId);

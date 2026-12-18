@@ -4,13 +4,14 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { IconButton } from "./m3.tsx";
 
 const DESTINATIONS: {
-  to: "/" | "/players" | "/compare" | "/model";
+  to: "/" | "/players" | "/games" | "/compare" | "/model";
   label: string;
   icon: IconName;
   active: IconName;
 }[] = [
   { to: "/", label: "Home", icon: "home", active: "homeFill" },
   { to: "/players", label: "Players", icon: "person", active: "personFill" },
+  { to: "/games", label: "Games", icon: "scoreboard", active: "scoreboardFill" },
   { to: "/compare", label: "Compare", icon: "compare", active: "compareFill" },
   { to: "/model", label: "Model", icon: "analytics", active: "analyticsFill" },
 ];

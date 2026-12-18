@@ -1,7 +1,19 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/server/create-app.ts";
 import { openDb } from "../src/server/db/client.ts";
-import { AVERAGE, CENTER, GAME1, GAME2, SEASON, STAR, seedDb } from "./fixtures/seed.ts";
+import {
+  AVERAGE,
+  CENTER,
+  GAME1,
+  GAME2,
+  NO_BOX,
+  PLAYOFF,
+  SEASON,
+  STAR,
+  seedDb,
+  UPCOMING1,
+  UPCOMING2,
+} from "./fixtures/seed.ts";
 
 let app: ReturnType<typeof createApp>;
 const get = async (path: string) => {
@@ -179,5 +191,72 @@ describe("games", () => {
   it("404s an unknown game and 400s a malformed id", async () => {
     expect((await get("/api/games/0029999999")).status).toBe(404);
     expect((await get("/api/games/G1")).status).toBe(400);
+  });
+});
+
+describe("schedule", () => {
+  const ids = (body: any) => body.games.map((g: any) => g.gameId);
+
+  it("lists the teams", async () => {
+    const { body } = await get("/api/teams");
+    expect(body.map((t: any) => t.abbr)).toEqual(["BOS", "NYK"]);
+  });
+
+  it("puts upcoming games first (soonest first), then finished games (newest first)", async () => {
+    const { status, body } = await get("/api/schedule");
+    expect(status).toBe(200);
+    // The playoff game has no announced tip-off, so it sorts by date after the others.
+    expect(ids(body)).toEqual([UPCOMING1, UPCOMING2, PLAYOFF, NO_BOX, GAME2, GAME1]);
+    expect(body.total).toBe(6);
+  });
+
+  it("marks finished games without a downloaded box score", async () => {
+    const { body } = await get("/api/schedule?status=final");
+    const byId = Object.fromEntries(body.games.map((g: any) => [g.gameId, g]));
+    expect(byId[NO_BOX]).toMatchObject({ status: "final", hasBoxScore: false });
+    expect(byId[GAME1]).toMatchObject({
+      hasBoxScore: true,
+      home: { abbr: "BOS", name: "Boston Celtics", score: 30, wins: 3, losses: 1 },
+      away: { abbr: "NYK", score: 25 },
+    });
+  });
+
+  it("filters by status, dates, season type and team", async () => {
+    expect(ids((await get("/api/schedule?status=upcoming")).body)).toEqual([
+      UPCOMING1,
+      UPCOMING2,
+      PLAYOFF,
+    ]);
+    expect(ids((await get("/api/schedule?from=2025-11-01&to=2025-11-12")).body)).toEqual([
+      UPCOMING1,
+      NO_BOX,
+      GAME2,
+    ]);
+    expect(ids((await get("/api/schedule?seasonType=Playoffs")).body)).toEqual([PLAYOFF]);
+    expect((await get("/api/schedule?teams=bos,nyk")).body.total).toBe(6);
+  });
+
+  it("pages through results", async () => {
+    const { body } = await get("/api/schedule?limit=2&offset=2");
+    expect(ids(body)).toEqual([PLAYOFF, NO_BOX]);
+    expect(body).toMatchObject({ total: 6, offset: 2 });
+  });
+
+  it("rejects unknown teams, more than 2 teams and reversed dates", async () => {
+    expect((await get("/api/schedule?teams=XYZ")).status).toBe(400);
+    expect((await get("/api/schedule?teams=BOS,NYK,LAL")).status).toBe(400);
+    expect((await get("/api/schedule?from=2025-12-01&to=2025-11-01")).status).toBe(400);
+  });
+
+  it("returns schedule info for any game, including upcoming ones", async () => {
+    const { status, body } = await get(`/api/games/${UPCOMING1}/info`);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      status: "upcoming",
+      tipoffUtc: "2025-11-13T00:00:00Z",
+      arena: "TD Garden",
+      home: { abbr: "BOS", score: null },
+    });
+    expect((await get("/api/games/0029999999/info")).status).toBe(404);
   });
 });

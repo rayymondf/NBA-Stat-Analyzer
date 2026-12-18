@@ -49,3 +49,35 @@ describe("plain URL search strings", async () => {
     });
   });
 });
+
+describe("games page helpers", async () => {
+  const { matchTeams } = await import("../src/web/lib/teams.ts");
+  const { addDays, dayLabel, record } = await import("../src/web/lib/format.ts");
+  const teams = [
+    { teamId: 1, abbr: "LAL", city: "Los Angeles", name: "Lakers" },
+    { teamId: 2, abbr: "LAC", city: "LA", name: "Clippers" },
+    { teamId: 3, abbr: "BOS", city: "Boston", name: "Celtics" },
+  ];
+  const abbrs = (q: string) => matchTeams(teams, q).map((t) => t.abbr);
+
+  it("finds teams by nickname, city, abbreviation or word starts", () => {
+    expect(abbrs("lakers")).toEqual(["LAL"]);
+    expect(abbrs("Boston")).toEqual(["BOS"]);
+    expect(abbrs("lac")).toEqual(["LAC"]);
+    expect(abbrs("los ang")).toEqual(["LAL"]);
+    expect(abbrs("l")).toEqual(["LAL", "LAC"]);
+    expect(abbrs("  ")).toEqual([]);
+    expect(abbrs("knicks")).toEqual([]);
+  });
+
+  it("labels days relative to today and shows records", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(dayLabel("2026-12-17", "2026-12-17")).toBe("Today");
+    expect(dayLabel("2026-12-18", "2026-12-17")).toBe("Tomorrow");
+    expect(dayLabel("2026-12-16", "2026-12-17")).toBe("Yesterday");
+    expect(dayLabel("2026-12-20", "2026-12-17")).toBe("Sun, Dec 20");
+    expect(dayLabel("2025-12-20", "2026-12-17")).toBe("Sat, Dec 20, 2025");
+    expect(record(12, 13)).toBe("12-13");
+    expect(record(null, 3)).toBeNull();
+  });
+});

@@ -13,7 +13,7 @@ import {
 import { PlayerAvatar } from "../components/PlayerAvatar.tsx";
 import { PlayerSearch } from "../components/PlayerSearch.tsx";
 import { date, num, pct } from "../lib/format.ts";
-import { gamesOnDateQuery, type LeaderStat, leadersQuery, metaQuery } from "../lib/queries.ts";
+import { type LeaderStat, leadersQuery, metaQuery, scheduleQuery } from "../lib/queries.ts";
 
 export const Route = createFileRoute("/")({ component: HomePage });
 
@@ -42,7 +42,7 @@ function HomePage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <Leaders seasons={meta.data?.seasons} />
         <div className="flex min-w-0 flex-col gap-4">
-          <LatestGames />
+          <GamesCard />
           <AboutData meta={meta.data} error={meta.error} />
         </div>
       </div>
@@ -125,35 +125,36 @@ function Leaders({ seasons }: { seasons?: { season: string; seasonType: string }
   );
 }
 
-function LatestGames() {
-  const day = useQuery(gamesOnDateQuery(undefined));
-  const games = day.data?.games ?? [];
-  return (
-    <Card
-      title="Latest games"
-      subtitle={day.data?.date ? date(day.data.date) : undefined}
-      action={
-        <Link to="/games" className="label-large text-primary hover:underline">
-          All games
+function GamesCard() {
+  const next = useQuery(scheduleQuery({ status: "upcoming", limit: 3 }));
+  const latest = useQuery(scheduleQuery({ status: "final", limit: 3 }));
+  const block = (title: string, q: typeof next, status: "upcoming" | "final") => (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between">
+        <h3 className="title-small text-on-surface-variant">{title}</h3>
+        <Link to="/games" search={{ status }} className="label-large text-primary hover:underline">
+          See all
         </Link>
-      }
-    >
-      {day.error ? <ErrorState error={day.error} /> : null}
-      {day.data && games.length === 0 && (
-        <p className="body-medium text-on-surface-variant">No games downloaded yet.</p>
+      </div>
+      {q.error ? <ErrorState error={q.error} /> : null}
+      {q.data?.games.length === 0 && (
+        <p className="body-medium text-on-surface-variant">None right now.</p>
       )}
       <ul className="flex flex-col gap-2">
-        {games.slice(0, 4).map((g) => (
+        {q.data?.games.map((g) => (
           <li key={g.gameId}>
             <GameCard game={g} />
           </li>
         ))}
       </ul>
-      {games.length > 4 && (
-        <Link to="/games" className="body-medium mt-2 inline-block text-primary hover:underline">
-          {games.length - 4} more on this day
-        </Link>
-      )}
+    </div>
+  );
+  return (
+    <Card title="Games">
+      <div className="flex flex-col gap-4">
+        {block("Next up", next, "upcoming")}
+        {block("Latest results", latest, "final")}
+      </div>
     </Card>
   );
 }

@@ -14,6 +14,7 @@ import compare from "@material-symbols/svg-400/rounded/compare_arrows.svg?raw";
 import compareFill from "@material-symbols/svg-400/rounded/compare_arrows-fill.svg?raw";
 import darkMode from "@material-symbols/svg-400/rounded/dark_mode.svg?raw";
 import error from "@material-symbols/svg-400/rounded/error.svg?raw";
+import event from "@material-symbols/svg-400/rounded/event.svg?raw";
 import home from "@material-symbols/svg-400/rounded/home.svg?raw";
 import homeFill from "@material-symbols/svg-400/rounded/home-fill.svg?raw";
 import info from "@material-symbols/svg-400/rounded/info.svg?raw";
@@ -21,8 +22,11 @@ import leaderboard from "@material-symbols/svg-400/rounded/leaderboard.svg?raw";
 import lightMode from "@material-symbols/svg-400/rounded/light_mode.svg?raw";
 import person from "@material-symbols/svg-400/rounded/person.svg?raw";
 import personFill from "@material-symbols/svg-400/rounded/person-fill.svg?raw";
+import scoreboard from "@material-symbols/svg-400/rounded/scoreboard.svg?raw";
+import scoreboardFill from "@material-symbols/svg-400/rounded/scoreboard-fill.svg?raw";
 import search from "@material-symbols/svg-400/rounded/search.svg?raw";
 import basketball from "@material-symbols/svg-400/rounded/sports_basketball.svg?raw";
+import stadium from "@material-symbols/svg-400/rounded/stadium.svg?raw";
 import trendingDown from "@material-symbols/svg-400/rounded/trending_down.svg?raw";
 import trendingUp from "@material-symbols/svg-400/rounded/trending_up.svg?raw";
 
@@ -42,6 +46,7 @@ const ICONS = {
   compareFill,
   darkMode,
   error,
+  event,
   home,
   homeFill,
   info,
@@ -49,7 +54,10 @@ const ICONS = {
   lightMode,
   person,
   personFill,
+  scoreboard,
+  scoreboardFill,
   search,
+  stadium,
   trendingDown,
   trendingUp,
 };

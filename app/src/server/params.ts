@@ -44,3 +44,25 @@ export const gamesQuery = z.object({
 
 /** NBA game ids are 10 digits, e.g. 0022600373. */
 export const gameIdParam = z.object({ gameId: z.string().regex(/^\d{10}$/) });
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "dates must look like 2026-12-16");
+
+/** /schedule filters. teams = 1 or 2 abbreviations ("LAL" or "LAL,BOS"). */
+export const scheduleQuery = z.object({
+  status: z.enum(["upcoming", "final", "all"]).default("all"),
+  teams: z
+    .string()
+    .transform((s) =>
+      s
+        .split(",")
+        .filter(Boolean)
+        .map((t) => t.trim().toUpperCase()),
+    )
+    .pipe(z.array(z.string().regex(/^[A-Z]{2,4}$/)).max(2))
+    .optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  seasonType: z.enum(SEASON_TYPES).optional(),
+  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});

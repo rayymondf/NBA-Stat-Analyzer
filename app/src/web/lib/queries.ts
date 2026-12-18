@@ -95,14 +95,50 @@ export const modelQuery = (playerId: number, f: SeasonFilter) =>
   });
 export type ModelResult = InferResponseType<(typeof api.model)[":id"]["$get"], 200>;
 
-export const gamesOnDateQuery = (date: string | undefined) =>
+export const teamsQuery = () =>
   queryOptions({
-    queryKey: ["gameDay", date ?? "latest"],
-    queryFn: async () => read(api.games.$get({ query: date ? { date } : {} })),
+    queryKey: ["teams"],
+    queryFn: async () => read(api.teams.$get()),
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+export type Team = InferResponseType<typeof api.teams.$get, 200>[number];
+
+export type ScheduleFilter = {
+  status: "upcoming" | "final";
+  teams?: string;
+  from?: string;
+  to?: string;
+  seasonType?: SeasonType;
+  limit: number;
+};
+
+export const scheduleQuery = (f: ScheduleFilter) =>
+  queryOptions({
+    queryKey: ["schedule", f],
+    queryFn: async () =>
+      read(
+        api.schedule.$get({
+          query: {
+            status: f.status,
+            limit: String(f.limit),
+            ...(f.teams ? { teams: f.teams } : {}),
+            ...(f.from ? { from: f.from } : {}),
+            ...(f.to ? { to: f.to } : {}),
+            ...(f.seasonType ? { seasonType: f.seasonType } : {}),
+          },
+        }),
+      ),
     placeholderData: keepPreviousData,
   });
-export type GameDay = InferResponseType<typeof api.games.$get, 200>;
-export type GameSummary = GameDay["games"][number];
+export type ScheduledGame = InferResponseType<typeof api.schedule.$get, 200>["games"][number];
+
+export const gameInfoQuery = (gameId: string) =>
+  queryOptions({
+    queryKey: ["gameInfo", gameId],
+    queryFn: async () => read(api.games[":gameId"].info.$get({ param: { gameId } })),
+  });
+
+export type GameInfo = InferResponseType<(typeof api.games)[":gameId"]["info"]["$get"], 200>;
 
 export const gameQuery = (gameId: string) =>
   queryOptions({

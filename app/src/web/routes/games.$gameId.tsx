@@ -1,9 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShotChart } from "../components/charts/ShotChart.tsx";
-import { Card, type Column, DataTable, ErrorState, LinearProgress } from "../components/m3.tsx";
-import { date, num, pct, signed } from "../lib/format.ts";
-import { type GameDetail, gameQuery } from "../lib/queries.ts";
+import { Icon } from "../components/Icon.tsx";
+import {
+  Card,
+  type Column,
+  DataTable,
+  EmptyState,
+  ErrorState,
+  LinearProgress,
+} from "../components/m3.tsx";
+import { TeamLogo } from "../components/TeamLogo.tsx";
+import { date, num, pct, record, signed, tipoffTime } from "../lib/format.ts";
+import { type GameDetail, type GameInfo, gameInfoQuery, gameQuery } from "../lib/queries.ts";
 
 export const Route = createFileRoute("/games/$gameId")({ component: GamePage });
 
@@ -50,53 +59,113 @@ const COLUMNS: Column<Row>[] = [
 
 function GamePage() {
   const { gameId } = Route.useParams();
-  const game = useQuery(gameQuery(gameId));
-  if (game.error) {
+  const info = useQuery(gameInfoQuery(gameId));
+  const hasBox = info.data?.hasBoxScore ?? false;
+  const game = useQuery({ ...gameQuery(gameId), enabled: hasBox });
+  const error = info.error ?? game.error;
+  if (error) {
     return (
       <div className="flex flex-col gap-4 pt-4">
-        <ErrorState error={game.error} />
+        <ErrorState error={error} />
         <Link to="/games" className="label-large text-primary">
           All games
         </Link>
       </div>
     );
   }
-  if (!game.data) return <LinearProgress />;
-  const g = game.data;
-
-  const side = (s: GameDetail["home"], where: string) => (
-    <div className="flex flex-col items-center gap-1 text-center">
-      <span className="label-medium text-on-surface-variant">{where}</span>
-      <span className="title-large">{s.abbr}</span>
-      <span className="body-small text-on-surface-variant">{s.name}</span>
-      <span className={`display-small tabular ${s.won ? "" : "text-on-surface-variant"}`}>
-        {s.pts}
-      </span>
-      {s.won && <span className="label-medium text-primary">Win</span>}
-    </div>
-  );
+  if (!info.data) return <LinearProgress />;
+  const i = info.data;
 
   return (
     <div className="flex flex-col gap-4 pt-2">
-      <Link
-        to="/games"
-        search={{ date: g.date }}
-        className="label-large self-start text-primary hover:underline"
-      >
-        ← Games on {date(g.date)}
-      </Link>
-      <Card variant="filled">
-        <p className="body-medium text-center text-on-surface-variant">
-          {date(g.date)} · {g.season} {g.seasonType === "Playoffs" ? "playoffs" : "regular season"}{" "}
-          · Final
-        </p>
-        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-4">
-          {side(g.away, "Away")}
-          <span className="title-medium self-center text-on-surface-variant">at</span>
-          {side(g.home, "Home")}
-        </div>
-      </Card>
+      <Scoreboard info={i} />
+      {i.status !== "final" ? (
+        <EmptyState
+          icon="event"
+          title="Not played yet"
+          body="Team and player stats appear here after the game, once refresh-data.bat has run."
+        />
+      ) : !hasBox ? (
+        <EmptyState
+          icon="info"
+          title="Box score not downloaded yet"
+          body="This game finished after the last data refresh. Run refresh-data.bat to get its stats."
+        />
+      ) : !game.data ? (
+        <LinearProgress />
+      ) : (
+        <BoxScores g={game.data} />
+      )}
+    </div>
+  );
+}
 
+/** Header for any game: teams with logos and records, score or tip-off, arena. */
+function Scoreboard({ info: i }: { info: GameInfo }) {
+  const final = i.status === "final";
+  const winner =
+    final && i.home.score !== null && i.away.score !== null
+      ? i.home.score > i.away.score
+        ? i.home.teamId
+        : i.away.teamId
+      : null;
+  const time = tipoffTime(i.tipoffUtc);
+  const side = (s: GameInfo["home"], where: string) => {
+    const won = winner === s.teamId;
+    const rec = record(s.wins, s.losses);
+    return (
+      <div className="flex flex-col items-center gap-1 text-center">
+        <TeamLogo teamId={s.teamId} abbr={s.abbr} size={56} />
+        <Link
+          to="/games"
+          search={{ teams: s.abbr }}
+          className="title-large hover:underline"
+          title={`All ${s.name} games`}
+        >
+          {s.abbr}
+        </Link>
+        <span className="body-small text-on-surface-variant">
+          {s.name}
+          {rec ? ` · ${rec}` : ""} · {where}
+        </span>
+        {final && (
+          <span className={`display-small tabular ${won ? "" : "text-on-surface-variant"}`}>
+            {s.score}
+          </span>
+        )}
+        {won && <span className="label-medium text-primary">Win</span>}
+      </div>
+    );
+  };
+  const typeLabel = i.seasonType === "Playoffs" ? "Playoffs" : "Regular season";
+  return (
+    <Card variant="filled">
+      <p className="body-medium text-center text-on-surface-variant">
+        {date(i.date)} · {i.season} {typeLabel.toLowerCase()}
+        {i.label ? ` · ${i.label}` : ""}
+        {i.seriesText ? ` · ${i.seriesText}` : ""}
+      </p>
+      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-4">
+        {side(i.away, "Away")}
+        <span className="title-medium self-center text-center text-on-surface-variant">
+          {final ? "Final" : i.status === "live" ? "Live" : (time ?? i.statusText)}
+        </span>
+        {side(i.home, "Home")}
+      </div>
+      {i.arena && (
+        <p className="body-small mt-3 flex items-center justify-center gap-1 text-on-surface-variant">
+          <Icon name="stadium" size={16} />
+          {i.arena}
+          {i.arenaCity ? `, ${i.arenaCity}` : ""}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function BoxScores({ g }: { g: GameDetail }) {
+  return (
+    <>
       {g.box.map((team) => {
         const t = team.totals;
         const rows: Row[] = [
@@ -137,6 +206,6 @@ function GamePage() {
           );
         })}
       </div>
-    </div>
+    </>
   );
 }

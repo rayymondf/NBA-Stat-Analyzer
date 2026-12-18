@@ -63,3 +63,45 @@ export function bucketLabel(split: string, bucket: string): string {
 export const GROUP_LABEL = { G: "guards", F: "forwards", C: "centers" } as const;
 
 export type SeasonType = "Regular Season" | "Playoffs";
+
+/** Local calendar date "YYYY-MM-DD" for a Date (not UTC). */
+export function localIsoDate(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Shift a "YYYY-MM-DD" date by whole days. */
+export function addDays(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return localIsoDate(d);
+}
+
+/** Day heading for game lists: "Today", "Tomorrow", "Yesterday", else "Thu, Dec 18". */
+export function dayLabel(iso: string, today: string): string {
+  if (iso === today) return "Today";
+  if (iso === addDays(today, 1)) return "Tomorrow";
+  if (iso === addDays(today, -1)) return "Yesterday";
+  const d = new Date(`${iso}T12:00:00`);
+  const sameYear = iso.slice(0, 4) === today.slice(0, 4);
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
+/** Tip-off in the viewer's local time, e.g. "7:00 PM"; null if not announced. */
+export function tipoffTime(utc: string | null): string | null {
+  if (!utc) return null;
+  const d = new Date(utc);
+  return Number.isNaN(d.getTime())
+    ? null
+    : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+/** "12-13" team record, or null when unknown. */
+export function record(wins: number | null, losses: number | null): string | null {
+  return wins === null || losses === null ? null : `${wins}-${losses}`;
+}
