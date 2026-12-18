@@ -260,3 +260,43 @@ describe("schedule", () => {
     expect((await get("/api/games/0029999999/info")).status).toBe(404);
   });
 });
+
+describe("game context", () => {
+  it("gives each team's record and averages through a finished game, with ranks", async () => {
+    const { status, body } = await get(`/api/games/${GAME1}/context`);
+    expect(status).toBe(200);
+    expect(body.throughGame).toBe(true);
+    expect(body.home.season).toMatchObject({ games: 1, wins: 1, losses: 0, pts: 30, oppPts: 25 });
+    expect(body.away.season).toMatchObject({ wins: 0, losses: 1, pts: 25, oppPts: 30 });
+    // Two teams ranked; BOS scored more (rank 1) and allowed fewer (lower is better: rank 1).
+    expect(body.home.ranks).toMatchObject({ pts: 1, oppPts: 1 });
+    expect(body.away.ranks).toMatchObject({ pts: 2, oppPts: 2 });
+    expect(body.home.teamsRanked).toBe(2);
+    expect(body.home.lastGames).toEqual([]); // the game itself is not listed
+  });
+
+  it("uses only earlier games for an upcoming game, and lists recent results", async () => {
+    const { body } = await get(`/api/games/${UPCOMING1}/context`);
+    expect(body.throughGame).toBe(false);
+    expect(body.home.season).toMatchObject({ games: 2, wins: 2, pts: 35 });
+    expect(body.home.lastGames.map((g: any) => [g.gameId, g.won, g.pts, g.oppPts])).toEqual([
+      [GAME2, true, 40, 35],
+      [GAME1, true, 30, 25],
+    ]);
+    expect(body.home.lastGames[0]).toMatchObject({ oppAbbr: "NYK", home: true });
+  });
+
+  it("lists top scorers and the other games between the two teams this season", async () => {
+    const { body } = await get(`/api/games/${GAME1}/context`);
+    expect(body.home.topScorers.map((p: any) => p.playerId)).toEqual([STAR, CENTER, 7]);
+    expect(body.away.topScorers).toEqual([]);
+    expect(body.headToHead.map((g: any) => g.gameId)).toEqual([
+      UPCOMING1,
+      UPCOMING2,
+      PLAYOFF,
+      NO_BOX,
+      GAME2,
+    ]);
+    expect((await get("/api/games/0029999999/context")).status).toBe(404);
+  });
+});

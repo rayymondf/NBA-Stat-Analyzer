@@ -11,6 +11,7 @@ import {
   searchQuery,
   seasonQuery,
 } from "./params.ts";
+import { createGameContextService } from "./services/gameContext.ts";
 import { createGameService } from "./services/games.ts";
 import { activeModel, lastRefresh, latestSeason, seasons } from "./services/meta.ts";
 import { createModelService } from "./services/model.ts";
@@ -20,20 +21,22 @@ import { createShootingService } from "./services/shooting.ts";
 
 /** Services share one database and their in-memory caches. */
 export function createServices(db: Db) {
+  const schedule = createScheduleService(db);
   return {
     db,
     players: createPlayerService(db),
     shooting: createShootingService(db),
     model: createModelService(db),
     games: createGameService(db),
-    schedule: createScheduleService(db),
+    schedule,
+    gameContext: createGameContextService(db, schedule),
   };
 }
 export type Services = ReturnType<typeof createServices>;
 
 /** Build the API around a database. Tests pass a small seeded database. */
 export function createApp(dbOrServices: Db | Services) {
-  const { db, players, shooting, model, games, schedule } =
+  const { db, players, shooting, model, games, schedule, gameContext } =
     "players" in dbOrServices ? dbOrServices : createServices(dbOrServices);
 
   const resolveSeason = (season: string | undefined) => season ?? latestSeason(db);
@@ -75,6 +78,11 @@ export function createApp(dbOrServices: Db | Services) {
       const info = schedule.byId(c.req.valid("param").gameId);
       if (!info) return c.json({ error: "Game not found" }, 404);
       return c.json(info, 200);
+    })
+    .get("/games/:gameId/context", zValidator("param", gameIdParam), (c) => {
+      const ctx = gameContext.context(c.req.valid("param").gameId);
+      if (!ctx) return c.json({ error: "Game not found" }, 404);
+      return c.json(ctx, 200);
     })
     .get("/games/:gameId", zValidator("param", gameIdParam), (c) => {
       const game = games.detail(c.req.valid("param").gameId);

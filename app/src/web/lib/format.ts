@@ -139,3 +139,10 @@ export function viewerTimeZone(now = new Date()): string {
 export function record(wins: number | null, losses: number | null): string | null {
   return wins === null || losses === null ? null : `${wins}-${losses}`;
 }
+
+/** 1 -> "1st", 2 -> "2nd", 13 -> "13th", 22 -> "22nd". */
+export function ordinal(n: number): string {
+  const tens = n % 100;
+  const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${n % 10 > 3 ? "th" : suffix}`;
+}

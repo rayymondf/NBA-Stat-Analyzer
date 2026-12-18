@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShotChart } from "../components/charts/ShotChart.tsx";
+import { GameSummary } from "../components/game/GameSummary.tsx";
 import { Icon } from "../components/Icon.tsx";
 import {
   Card,
@@ -9,12 +10,30 @@ import {
   EmptyState,
   ErrorState,
   LinearProgress,
+  Tabs,
 } from "../components/m3.tsx";
 import { TeamLogo } from "../components/TeamLogo.tsx";
 import { date, localGameDate, num, pct, record, signed, tipoffTime } from "../lib/format.ts";
-import { type GameDetail, type GameInfo, gameInfoQuery, gameQuery } from "../lib/queries.ts";
+import {
+  type GameDetail,
+  type GameInfo,
+  gameContextQuery,
+  gameInfoQuery,
+  gameQuery,
+} from "../lib/queries.ts";
 
-export const Route = createFileRoute("/games/$gameId")({ component: GamePage });
+type Tab = "summary" | "box" | "shots";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "summary", label: "Summary" },
+  { value: "box", label: "Box score" },
+  { value: "shots", label: "Shot charts" },
+];
+
+export const Route = createFileRoute("/games/$gameId")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Exclude<Tab, "summary"> } =>
+    s.tab === "box" || s.tab === "shots" ? { tab: s.tab } : {},
+  component: GamePage,
+});
 
 type Box = GameDetail["box"][number];
 type Line = Box["players"][number];
@@ -62,6 +81,9 @@ function GamePage() {
   const info = useQuery(gameInfoQuery(gameId));
   const hasBox = info.data?.hasBoxScore ?? false;
   const game = useQuery({ ...gameQuery(gameId), enabled: hasBox });
+  const context = useQuery({ ...gameContextQuery(gameId), enabled: hasBox });
+  const tab: Tab = Route.useSearch().tab ?? "summary";
+  const navigate = Route.useNavigate();
   const error = info.error ?? game.error;
   if (error) {
     return (
@@ -94,7 +116,18 @@ function GamePage() {
       ) : !game.data ? (
         <LinearProgress />
       ) : (
-        <BoxScores g={game.data} />
+        <>
+          <Tabs
+            tabs={TABS}
+            value={tab}
+            onChange={(t) => navigate({ search: t === "summary" ? {} : { tab: t }, replace: true })}
+          />
+          <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label}>
+            {tab === "summary" && <GameSummary g={game.data} info={i} ctx={context.data} />}
+            {tab === "box" && <BoxScores g={game.data} />}
+            {tab === "shots" && <ShotCharts g={game.data} />}
+          </div>
+        </>
       )}
     </div>
   );
@@ -124,9 +157,10 @@ function Scoreboard({ info: i }: { info: GameInfo }) {
         >
           {s.abbr}
         </Link>
-        <span className="body-small text-on-surface-variant">
-          {s.name}
-          {rec ? ` · ${rec}` : ""} · {where}
+        <span className="body-small text-on-surface-variant">{s.name}</span>
+        <span className="body-small whitespace-nowrap text-on-surface-variant">
+          {rec ? `${rec} · ` : ""}
+          {where}
         </span>
         {final && (
           <span className={`display-small tabular ${won ? "" : "text-on-surface-variant"}`}>
@@ -165,7 +199,7 @@ function Scoreboard({ info: i }: { info: GameInfo }) {
 
 function BoxScores({ g }: { g: GameDetail }) {
   return (
-    <>
+    <div className="flex flex-col gap-4 pt-4">
       {g.box.map((team) => {
         const t = team.totals;
         const rows: Row[] = [
@@ -191,21 +225,25 @@ function BoxScores({ g }: { g: GameDetail }) {
         MIN minutes · PTS points · REB rebounds · AST assists · STL steals · BLK blocks · TOV
         turnovers · FG, 3P, FT made-attempted · +/− score change while the player was on the court.
       </p>
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {g.box.map((team) => {
-          const teamShots = g.shots.filter((s) => s.teamId === team.teamId);
-          return (
-            <Card key={team.teamId} title={`${team.abbr} shot chart`} subtitle="Hoop at the top.">
-              {teamShots.length ? (
-                <ShotChart shots={teamShots} label={`${team.abbr} shot chart`} />
-              ) : (
-                <p className="body-medium text-on-surface-variant">No shot locations recorded.</p>
-              )}
-            </Card>
-          );
-        })}
-      </div>
-    </>
+function ShotCharts({ g }: { g: GameDetail }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 pt-4 lg:grid-cols-2">
+      {g.box.map((team) => {
+        const teamShots = g.shots.filter((s) => s.teamId === team.teamId);
+        return (
+          <Card key={team.teamId} title={`${team.abbr} shot chart`} subtitle="Hoop at the top.">
+            {teamShots.length ? (
+              <ShotChart shots={teamShots} label={`${team.abbr} shot chart`} />
+            ) : (
+              <p className="body-medium text-on-surface-variant">No shot locations recorded.</p>
+            )}
+          </Card>
+        );
+      })}
+    </div>
   );
 }

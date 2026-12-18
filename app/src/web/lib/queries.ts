@@ -146,3 +146,10 @@ export const gameQuery = (gameId: string) =>
     queryFn: async () => read(api.games[":gameId"].$get({ param: { gameId } })),
   });
 export type GameDetail = InferResponseType<(typeof api.games)[":gameId"]["$get"], 200>;
+
+export const gameContextQuery = (gameId: string) =>
+  queryOptions({
+    queryKey: ["gameContext", gameId],
+    queryFn: async () => read(api.games[":gameId"].context.$get({ param: { gameId } })),
+  });
+export type GameContext = InferResponseType<(typeof api.games)[":gameId"]["context"]["$get"], 200>;
