@@ -30,6 +30,7 @@ Teams come from `nba_api`'s bundled static team list (no network call).
 | `shot_splits` | `LeagueDashPlayerPtShot` per bucket (4 closest-defender ranges, 6 shot-clock ranges) | 10 | Regular Season only |
 | `on_off` | `TeamPlayerOnOffDetails`, Advanced, per team | 30 | Regular Season only |
 | `shots` | `ShotChartDetail`, `player_id=0`, per team, `context_measure=FGA` | 30 (+1 per playoff team) | Regular Season, Playoffs |
+| `schedule` | `ScheduleLeagueV2` (raw JSON: its normalized output is empty, checked 2026-12-17) | 1 | Regular Season, Playoffs |
 | `teams` | `nba_api.stats.static.teams` | 0 | — |
 | `league_zone_totals` | computed by the pipeline from `shots` (no API call) | 0 | both |
 
@@ -46,6 +47,7 @@ Preseason, All-Star and Play-In games are not fetched.
 | shot_splits | 15,513 |
 | on_off | 3,768 |
 | shots | 536,315 |
+| schedule | 3,859 (added 2026-12-17: 2024-25 1,314 · 2025-26 1,315 · 2026-27 1,230, of which 835 not yet played) |
 
 | Season | Type | Games | Dates | Shots |
 |---|---|---:|---|---:|
@@ -99,6 +101,14 @@ Measured: the first full run took about 5 minutes (227 units); a second run
 took about 1 minute (65 units fetched, 162 skipped).
 
 ## Known limitations
+
+- **Schedule** (added 2026-12-17): upcoming games, tip-off times, arenas and
+  team records come from NBA.com at refresh time; they do not update until the
+  next refresh. Checked on adding it: every game with a box score is in the
+  schedule, and for all 3,022 finished games that have box scores both final
+  scores equal the summed player points; 
+  the 2 finished games without box scores (2026-12-16, finished after the last
+  full refresh) appear once `refresh` runs again.
 
 - **Freshness:** data is only as new as the last refresh. The current season is
   partial.

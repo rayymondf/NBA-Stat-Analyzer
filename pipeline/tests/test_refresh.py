@@ -31,10 +31,22 @@ def fake_fetch(calls: list[str]):
     return _fetch
 
 
+def fake_fetch_raw(calls: list[str]):
+    def _fetch_raw(endpoint_cls: Any, **params: Any) -> dict[str, Any]:
+        calls.append(endpoint_cls.__name__)
+        game = {"gameId": "0022300001", "gameStatus": 1, "gameStatusText": "7:30 pm ET",
+                "gameDateEst": "2023-10-26T00:00:00Z", "gameDateTimeUTC": "2023-10-26T23:30:00Z",
+                "homeTeam": {"teamId": 10, "wins": 1, "losses": 0, "score": 0},
+                "awayTeam": {"teamId": 20, "wins": 0, "losses": 1, "score": 0}}
+        return {"leagueSchedule": {"gameDates": [{"games": [game]}]}}
+    return _fetch_raw
+
+
 @pytest.fixture
 def setup(monkeypatch: pytest.MonkeyPatch):
     calls: list[str] = []
     monkeypatch.setattr(refresh_mod, "fetch", fake_fetch(calls))
+    monkeypatch.setattr(refresh_mod, "fetch_raw", fake_fetch_raw(calls))
     monkeypatch.setattr(refresh_mod.static_teams, "get_teams", lambda: [
         {"id": 10, "abbreviation": "BOS", "city": "Boston", "nickname": "Celtics"}])
     return connect(":memory:"), calls
@@ -77,3 +89,11 @@ def test_failed_unit_rolls_back_and_is_not_logged(setup, monkeypatch) -> None:
     with pytest.raises(RuntimeError):
         Refresher(conn).player_games(PAST, "Regular Season")
     assert conn.execute("SELECT COUNT(*) FROM refresh_log").fetchone()[0] == 0
+
+
+def test_refresh_stores_the_schedule(setup) -> None:
+    conn, calls = setup
+    Refresher(conn).run([PAST])
+    assert "ScheduleLeagueV2" in calls
+    row = conn.execute("SELECT game_id, status, home_score, home_wins FROM schedule").fetchone()
+    assert tuple(row) == ("0022300001", 1, None, 1)

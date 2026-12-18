@@ -126,3 +126,45 @@ def player_bio(rows: list[Row]) -> list[Row]:
             "draft_year": int(draft) if draft.isdigit() else None,
         })
     return out
+
+
+SCHEDULE_TYPES = {"002": "Regular Season", "004": "Playoffs"}
+
+
+def schedule(raw: dict[str, Any], season: str) -> list[Row]:
+    """ScheduleLeagueV2 raw JSON -> schedule rows (regular season and playoffs only)."""
+    out: list[Row] = []
+    for day in raw.get("leagueSchedule", {}).get("gameDates", []):
+        for g in day.get("games", []):
+            game_id = str(g.get("gameId", ""))
+            season_type = SCHEDULE_TYPES.get(game_id[:3])
+            if not season_type:
+                continue
+            home, away = g.get("homeTeam") or {}, g.get("awayTeam") or {}
+            if not home.get("teamId") or not away.get("teamId"):
+                continue  # matchup not decided yet (e.g. future playoff slots)
+            status = _int(g.get("gameStatus"))
+            final = status == 3
+            tipoff = g.get("gameDateTimeUTC") or None
+            out.append({
+                "game_id": game_id,
+                "season": season,
+                "season_type": season_type,
+                "game_date": iso_date(g.get("gameDateEst")),
+                "tipoff_utc": tipoff,
+                "status": status,
+                "status_text": str(g.get("gameStatusText") or "").strip(),
+                "home_team_id": _int(home.get("teamId")),
+                "away_team_id": _int(away.get("teamId")),
+                "home_score": _int(home.get("score")) if final else None,
+                "away_score": _int(away.get("score")) if final else None,
+                "home_wins": home.get("wins"),
+                "home_losses": home.get("losses"),
+                "away_wins": away.get("wins"),
+                "away_losses": away.get("losses"),
+                "arena": g.get("arenaName") or None,
+                "arena_city": g.get("arenaCity") or None,
+                "label": g.get("gameLabel") or "",
+                "series_text": g.get("seriesText") or "",
+            })
+    return out

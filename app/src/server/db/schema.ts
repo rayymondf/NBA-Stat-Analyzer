@@ -170,6 +170,32 @@ export const shots = sqliteTable(
   ],
 );
 
+export const schedule = sqliteTable(
+  "schedule",
+  {
+    gameId: text("game_id").primaryKey(),
+    season: text("season").notNull(),
+    seasonType: text("season_type").notNull(),
+    gameDate: text("game_date").notNull(),
+    tipoffUtc: text("tipoff_utc"),
+    status: integer("status").notNull(),
+    statusText: text("status_text").notNull(),
+    homeTeamId: integer("home_team_id").notNull(),
+    awayTeamId: integer("away_team_id").notNull(),
+    homeScore: integer("home_score"),
+    awayScore: integer("away_score"),
+    homeWins: integer("home_wins"),
+    homeLosses: integer("home_losses"),
+    awayWins: integer("away_wins"),
+    awayLosses: integer("away_losses"),
+    arena: text("arena"),
+    arenaCity: text("arena_city"),
+    label: text("label"),
+    seriesText: text("series_text"),
+  },
+  (t) => [index("schedule_date").on(t.gameDate)],
+);
+
 export const leagueZoneTotals = sqliteTable(
   "league_zone_totals",
   {
@@ -218,6 +244,7 @@ export const refreshLog = sqliteTable(
 );
 
 export const allTables = {
+  schedule,
   teams,
   players,
   playerGames,

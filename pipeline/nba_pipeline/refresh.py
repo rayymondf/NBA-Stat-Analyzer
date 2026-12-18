@@ -15,6 +15,7 @@ from nba_api.stats.endpoints import (
     leaguedashplayerstats,
     playergamelogs,
     playerindex,
+    scheduleleaguev2,
     shotchartdetail,
     teamplayeronoffdetails,
 )
@@ -22,7 +23,7 @@ from nba_api.stats.static import teams as static_teams
 
 from . import transform
 from .db import log_unit, replace_rows, unit_done
-from .fetch import fetch
+from .fetch import fetch, fetch_raw
 from .seasons import current_season
 
 log = logging.getLogger(__name__)
@@ -134,6 +135,15 @@ class Refresher:
             return len(rows)
         self.unit("shots", season, season_type, str(team_id), work)
 
+    def schedule(self, season: str) -> None:
+        """Whole-season schedule in one call; the current season is re-fetched every run."""
+        def work() -> int:
+            raw = fetch_raw(scheduleleaguev2.ScheduleLeagueV2, season=season, league_id="00")
+            rows = transform.schedule(raw, season)
+            replace_rows(self.conn, "schedule", {"season": season}, rows)
+            return len(rows)
+        self.unit("schedule", season, "All", LEAGUE, work)
+
     def player_bio(self, season: str) -> None:
         """Bio + active flag from the official active-roster index (always refreshed)."""
         data = fetch(playerindex.PlayerIndex, season=season, league_id="00",
@@ -163,6 +173,7 @@ class Refresher:
                 self.player_games(season, season_type)
                 self.player_seasons(season, season_type)
             self.shot_splits(season)
+            self.schedule(season)
             for team_id in team_ids:
                 self.on_off(season, team_id)
             for team_id in team_ids:

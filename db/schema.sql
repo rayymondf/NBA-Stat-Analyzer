@@ -117,6 +117,32 @@ CREATE TABLE IF NOT EXISTS shots (
 );
 CREATE INDEX IF NOT EXISTS shots_player ON shots (player_id, season, season_type);
 
+-- The league schedule (ScheduleLeagueV2): upcoming and finished games, regular season
+-- (game ids 002...) and playoffs (004...) only. Preseason, All-Star and play-in are left
+-- out because the rest of the database has no box scores for them.
+CREATE TABLE IF NOT EXISTS schedule (
+  game_id      TEXT PRIMARY KEY,
+  season       TEXT NOT NULL,
+  season_type  TEXT NOT NULL,      -- 'Regular Season' | 'Playoffs'
+  game_date    TEXT NOT NULL,      -- 'YYYY-MM-DD', US Eastern date (as NBA.com lists it)
+  tipoff_utc   TEXT,               -- ISO timestamp in UTC; NULL if not announced
+  status       INTEGER NOT NULL,   -- 1 scheduled, 2 in progress, 3 final
+  status_text  TEXT NOT NULL,      -- e.g. '7:00 pm ET', 'Final'
+  home_team_id INTEGER NOT NULL,
+  away_team_id INTEGER NOT NULL,
+  home_score   INTEGER,            -- NULL until the game is final
+  away_score   INTEGER,
+  home_wins    INTEGER,            -- team record as NBA.com listed it at refresh time
+  home_losses  INTEGER,
+  away_wins    INTEGER,
+  away_losses  INTEGER,
+  arena        TEXT,
+  arena_city   TEXT,
+  label        TEXT,               -- e.g. 'Emirates NBA Cup'; '' if none
+  series_text  TEXT                -- playoffs, e.g. 'BOS leads 2-1'; '' if none
+);
+CREATE INDEX IF NOT EXISTS schedule_date ON schedule (game_date);
+
 -- League shot totals per season, season type and zone. Rebuilt by the pipeline
 -- after every scoring pass so the app never has to add up the whole shots table.
 CREATE TABLE IF NOT EXISTS league_zone_totals (
