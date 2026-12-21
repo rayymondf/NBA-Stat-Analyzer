@@ -9,6 +9,10 @@ updates:
         dependency-type: production
       app-development:
         dependency-type: development
+    ignore:
+      # Types must match the Node version the app runs on (24, see engines and CI).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /pipeline
     schedule:
