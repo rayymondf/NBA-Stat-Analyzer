@@ -16,6 +16,12 @@ const router = createRouter({
   // which would turn ids=1641705 into ids="1641705". Each route validates its own values.
   parseSearch: parsePlainSearch,
   stringifySearch: stringifyPlainSearch,
+  // Start loading a page's code and data when the pointer rests on (or focuses) a link,
+  // so most pages open with their data already there. React Query decides freshness.
+  defaultPreload: "intent",
+  defaultPreloadStaleTime: 0,
+  // Going back returns to where you were on the page.
+  scrollRestoration: true,
 });
 
 declare module "@tanstack/react-router" {

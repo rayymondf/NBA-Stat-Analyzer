@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PlayerSearch } from "../components/PlayerSearch.tsx";
+import { useTitle } from "../lib/useTitle.ts";
 
 export const Route = createFileRoute("/players/")({
   validateSearch: (s: Record<string, unknown>): { q?: string } =>
@@ -8,6 +9,7 @@ export const Route = createFileRoute("/players/")({
 });
 
 function PlayersPage() {
+  useTitle("Players");
   const { q = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (

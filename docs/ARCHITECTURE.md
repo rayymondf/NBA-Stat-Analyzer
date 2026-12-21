@@ -37,13 +37,19 @@ against it by `app/tests/schema.test.ts`. Tables: `teams`, `players`,
 | Path | What it is |
 |---|---|
 | `src/server/create-app.ts` | All API routes (Hono), validated with zod |
-| `src/server/services/` | One module per area: `players`, `shooting`, `model`, `games`, `meta` |
+| `src/server/services/` | One module per area: `players`, `shooting`, `model`, `games`, `schedule`, `gameContext`, `meta` |
 | `src/server/index.ts` | Production server: API + built web pages on port 8000 |
 | `src/web/routes/` | Screens (TanStack Router, file-based): `/`, `/players`, `/players/:id`, `/compare`, `/model`, `/games`, `/games/:id`, `/styleguide` |
 | `src/web/lib/queries.ts` | Every API call the UI makes (typed Hono client + TanStack Query) |
 | `src/web/components/m3.tsx` | Material Design 3 component set; colours from `npm run theme` (seed `#3D6FD9`) |
 | `src/web/components/charts/` | Hand-drawn SVG charts: shot chart, game trend, range (forest) chart |
 | `tests/` | Vitest; a made-up database built from `db/schema.sql` (`tests/fixtures/seed.ts`) |
+
+**Navigation:** the router preloads a page's code and data when the pointer
+rests on a link (`defaultPreload: "intent"`; player and game routes prefetch
+their queries in `loader`), restores scroll position on Back, and each page
+sets its browser tab title (`lib/useTitle.ts`). Player and game pages show a
+back arrow in the top bar.
 
 **Types end to end:** the web client is `hc<AppType>` from Hono, so request
 parameters and response shapes come straight from the server code; there is
@@ -87,4 +93,8 @@ shown must come from the database or a measured run.
 
 - App: `npm run typecheck`, `npm run lint` (Biome), `npm test` (Vitest), `npm run build`.
 - Pipeline: `uv run ruff check .`, `uv run pytest -q`.
+- Browser journey (manual, needs the app running on port 8000 with real data):
+  `npm run journey` (or `BROWSER=msedge npm run journey`). Clicks Home → player
+  → game → another player → Compare → Model and checks the back arrow, tab
+  titles, scroll restoration and prefetch.
 - CI runs both on every push and pull request (`.github/workflows/ci.yml`).

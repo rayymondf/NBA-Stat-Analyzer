@@ -18,6 +18,7 @@ import { PlayerSearch } from "../components/PlayerSearch.tsx";
 import { date, num, pct, type SeasonType, signed, ZONE_ORDER, zoneLabel } from "../lib/format.ts";
 import { rangeStart, verdict } from "../lib/model.ts";
 import { type ModelResult, modelQuery, type Profile, profileQuery } from "../lib/queries.ts";
+import { useTitle } from "../lib/useTitle.ts";
 
 type Search = { player?: number; season?: string; seasonType?: "Playoffs" };
 
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/model")({
 const MIN_ZONE_SHOTS = 20;
 
 function ModelPage() {
+  useTitle("Model");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [q, setQ] = useState("");

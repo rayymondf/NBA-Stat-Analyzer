@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useCanGoBack, useRouter, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 import { IconButton } from "./m3.tsx";
@@ -42,6 +42,19 @@ function isActive(path: string, to: string) {
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [theme, toggleTheme] = useTheme();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  // Detail pages (a player, a game) get a back arrow; without in-app history it goes
+  // to the section's list instead of leaving the app.
+  const parent = /^\/players\/[^/]+/.test(path)
+    ? "/players"
+    : /^\/games\/[^/]+/.test(path)
+      ? "/games"
+      : null;
+  const back = () => {
+    if (canGoBack) router.history.back();
+    else if (parent) router.navigate({ to: parent });
+  };
 
   return (
     <div className="min-h-dvh bg-surface text-on-surface md:pl-20">
@@ -80,7 +93,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Top app bar */}
       <header className="sticky top-0 z-10 flex h-16 items-center gap-2 bg-surface px-4 md:px-6">
-        <Icon name="basketball" size={24} className="text-primary md:hidden" />
+        {parent ? (
+          <IconButton icon="arrowBack" label="Back" onClick={back} />
+        ) : (
+          <Icon name="basketball" size={24} className="text-primary md:hidden" />
+        )}
         <span className="title-large flex-1">NBA Stat Analyzer</span>
         <IconButton
           icon={theme === "dark" ? "lightMode" : "darkMode"}

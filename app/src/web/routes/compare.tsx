@@ -15,6 +15,7 @@ import { PlayerSearch } from "../components/PlayerSearch.tsx";
 import { DASH, GROUP_LABEL, num, pct, type SeasonType, signed } from "../lib/format.ts";
 import { parseIds } from "../lib/ids.ts";
 import { metaQuery, type Profile, profileQuery } from "../lib/queries.ts";
+import { useTitle } from "../lib/useTitle.ts";
 
 type Search = { ids?: string; season?: string; seasonType?: "Playoffs" };
 
@@ -88,6 +89,7 @@ const PCT_ROWS: [PctKey, string][] = [
 ];
 
 function ComparePage() {
+  useTitle("Compare");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const ids = parseIds(search.ids);

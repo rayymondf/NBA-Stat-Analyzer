@@ -34,14 +34,19 @@ Two parts:
 
 ## What's in the app
 
-- **Home:** player search, league leaders, latest games, data freshness.
+- **Home:** player search, league leaders, next games and latest results, data freshness.
 - **Players → player page:** season averages with percentiles against players
   at the same position; tabs for shooting (shot chart, zones, defender
-  distance, shot clock), game log, and on/off impact.
+  distance, shot clock), game log, and on/off impact. A Recent games card links
+  to the player's last 5 games and the team's next game.
 - **Compare:** 2–3 players side by side for one season.
 - **Model:** a player's shot-making compared with the shot model,
   league-adjusted, with a 95% range and a plain-language reading.
-- **Games:** final scores by day, box scores and shot charts.
+- **Games:** upcoming games and final scores with a team search and filters
+  (status, dates, season type), times in your time zone. A finished game has a
+  summary (game leaders, team comparison, each team's season so far), box
+  scores and shot charts; an upcoming game shows key players, both teams'
+  season so far and earlier meetings. No predictions.
 
 ## For developers
 

@@ -1,12 +1,18 @@
 # Project status
 
-Last updated 2026-12-17. The rewrite was merged into `main` (fast-forward to `2b12ee6`); CI and CodeQL pass there.
+Last updated 2026-12-21. Work happens on `main` (`revamp` is kept equal to it); CI and CodeQL pass there.
 
 ## Where things are
 
 The lightweight rewrite (`app/` + `pipeline/`) has replaced the old FastAPI +
 React app. Phases 0–7 of [REVAMP.md](REVAMP.md) are done: data, model, API,
 design system, player screens, compare and model screens, games, cleanup.
+
+The Games section (steps 1–6 of the games plan) is done: league schedule in the
+pipeline, Games screen with team search and filters, finished-game summary,
+upcoming-game preview, Recent games on player profiles, and app-wide
+navigation (back arrow, tab titles, prefetch, scroll restoration, browser
+journey `npm run journey`).
 
 | Task | Start here |
 |---|---|
@@ -18,6 +24,8 @@ design system, player screens, compare and model screens, games, cleanup.
 
 ## Next
 
+- **Saved idea, not started:** game predictions ("who's favoured"). Build only
+  when the user asks.
 - **Phase 8 (future): free public hosting** with `data/nba.db` shipped next to
   the app. Not started.
 

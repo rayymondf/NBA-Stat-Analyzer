@@ -18,6 +18,7 @@ import { OverviewTab } from "../components/player/OverviewTab.tsx";
 import { ShootingTab } from "../components/player/ShootingTab.tsx";
 import { GROUP_LABEL, num, pct, type SeasonType } from "../lib/format.ts";
 import { profileQuery } from "../lib/queries.ts";
+import { useTitle } from "../lib/useTitle.ts";
 
 const TABS = [
   { value: "overview", label: "Overview" },
@@ -38,6 +39,16 @@ export const Route = createFileRoute("/players/$playerId")({
       ? { tab: s.tab as Search["tab"] }
       : {}),
   }),
+  loaderDeps: ({ search }) => ({ season: search.season, seasonType: search.seasonType }),
+  // Prefetch on hover/navigation; the page reads the same query from the cache.
+  loader: ({ context, params, deps }) => {
+    void context.queryClient.prefetchQuery(
+      profileQuery(Number(params.playerId), {
+        season: deps.season,
+        seasonType: deps.seasonType ?? "Regular Season",
+      }),
+    );
+  },
   component: PlayerPage,
 });
 
@@ -50,6 +61,7 @@ function PlayerPage() {
   const filter = { season: search.season, seasonType };
   const profile = useQuery(profileQuery(playerId, filter));
   const data = profile.data;
+  useTitle(data?.player.name);
 
   const played = [...new Set(data?.seasonsPlayed.map((s) => s.season))].sort().reverse();
   const hasPlayoffs = (season: string) =>

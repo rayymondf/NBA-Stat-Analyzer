@@ -32,6 +32,7 @@ import {
   teamsQuery,
 } from "../lib/queries.ts";
 import { matchTeams } from "../lib/teams.ts";
+import { useTitle } from "../lib/useTitle.ts";
 
 type Search = {
   teams?: string;
@@ -81,6 +82,7 @@ function presets(today: string) {
 }
 
 function GamesPage() {
+  useTitle("Games");
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const today = localIsoDate(new Date());

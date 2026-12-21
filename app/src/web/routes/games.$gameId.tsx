@@ -31,6 +31,7 @@ import {
   gameInfoQuery,
   gameQuery,
 } from "../lib/queries.ts";
+import { useTitle } from "../lib/useTitle.ts";
 
 type Tab = "summary" | "box" | "shots";
 const TABS: { value: Tab; label: string }[] = [
@@ -42,6 +43,11 @@ const TABS: { value: Tab; label: string }[] = [
 export const Route = createFileRoute("/games/$gameId")({
   validateSearch: (s: Record<string, unknown>): { tab?: Exclude<Tab, "summary"> } =>
     s.tab === "box" || s.tab === "shots" ? { tab: s.tab } : {},
+  // Prefetch on hover/navigation; the page reads the same queries from the cache.
+  loader: ({ context, params }) => {
+    void context.queryClient.prefetchQuery(gameInfoQuery(params.gameId));
+    void context.queryClient.prefetchQuery(gameContextQuery(params.gameId));
+  },
   component: GamePage,
 });
 
@@ -97,6 +103,8 @@ function GamePage() {
   });
   const tab: Tab = Route.useSearch().tab ?? "summary";
   const navigate = Route.useNavigate();
+  const t = info.data;
+  useTitle(t ? `${t.away.abbr} at ${t.home.abbr} · ${date(localGameDate(t))}` : null);
   const error = info.error ?? game.error;
   if (error) {
     return (

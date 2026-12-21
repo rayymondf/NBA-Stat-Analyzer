@@ -14,6 +14,7 @@ import { PlayerAvatar } from "../components/PlayerAvatar.tsx";
 import { PlayerSearch } from "../components/PlayerSearch.tsx";
 import { date, num, pct } from "../lib/format.ts";
 import { type LeaderStat, leadersQuery, metaQuery, scheduleQuery } from "../lib/queries.ts";
+import { useTitle } from "../lib/useTitle.ts";
 
 export const Route = createFileRoute("/")({ component: HomePage });
 
@@ -27,6 +28,7 @@ const LEADER_STATS: { value: LeaderStat; label: string; unit: string }[] = [
 ];
 
 function HomePage() {
+  useTitle(null);
   const [q, setQ] = useState("");
   const meta = useQuery(metaQuery());
 
