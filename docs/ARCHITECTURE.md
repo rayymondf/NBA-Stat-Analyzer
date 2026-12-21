@@ -67,6 +67,10 @@ builds its index in ~130 ms.
 | `/compare?ids=a,b[,c]` | 2–3 player profiles for one season |
 | `/model/:id` | League-adjusted player vs model, overall and by zone, with 95% ranges |
 | `/games?date=`, `/games/:gameId` | One game day (with previous/next day); box score + shots for a game |
+| `/teams` | All 30 teams (id, abbreviation, city, name) for the Games team search |
+| `/schedule` | Scheduled and finished games; filters: status, 1–2 teams, date range, season type, paging |
+| `/games/:gameId/info` | Header for any scheduled game: teams, records, tip-off (UTC), arena, score when final |
+| `/games/:gameId/context` | Both teams' season so far around a game: record (official finals), averages and league ranks (box scores), previous 5, top scorers, other meetings that season |
 
 Optional on player routes: `season=2025-26` (default: newest) and
 `seasonType=Regular Season|Playoffs`. Unknown `/api` paths return JSON 404.

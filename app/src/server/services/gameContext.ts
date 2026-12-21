@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
-import { playerGames, playerSeasons, players } from "../db/schema.ts";
+import { playerGames, playerSeasons, players, schedule as scheduleTable } from "../db/schema.ts";
 import type { SeasonType } from "../params.ts";
 import { memoByRefresh } from "./meta.ts";
 import type { createScheduleService, ScheduledGame } from "./schedule.ts";
@@ -150,11 +150,50 @@ export function createGameContextService(
     );
     const ranks = rankAll(avgAll);
 
+    // Records from official final scores, so games whose box score is not downloaded
+    // yet still count (averages need box scores and use only those games).
+    const finals = db
+      .select({
+        date: scheduleTable.gameDate,
+        homeId: scheduleTable.homeTeamId,
+        awayId: scheduleTable.awayTeamId,
+        homeScore: scheduleTable.homeScore,
+        awayScore: scheduleTable.awayScore,
+      })
+      .from(scheduleTable)
+      .where(
+        and(
+          eq(scheduleTable.season, game.season),
+          eq(scheduleTable.seasonType, seasonType),
+          eq(scheduleTable.status, 3),
+          game.status === "final"
+            ? lte(scheduleTable.gameDate, game.date)
+            : lt(scheduleTable.gameDate, game.date),
+        ),
+      )
+      .all();
+    const recordOf = (teamId: number) => {
+      let wins = 0;
+      let losses = 0;
+      for (const f of finals) {
+        if (f.homeScore === null || f.awayScore === null) continue;
+        if (f.homeId !== teamId && f.awayId !== teamId) continue;
+        const mine = f.homeId === teamId ? f.homeScore : f.awayScore;
+        const theirs = f.homeId === teamId ? f.awayScore : f.homeScore;
+        if (mine > theirs) wins++;
+        else losses++;
+      }
+      return { wins, losses };
+    };
+
     const lineup = (teamId: number) => {
       const games = byTeam.get(teamId) ?? [];
       return {
         teamId,
-        season: avgAll.get(teamId) ?? null,
+        season: (() => {
+          const a = avgAll.get(teamId);
+          return a ? { ...a, ...recordOf(teamId) } : null;
+        })(),
         ranks: ranks.get(teamId) ?? {},
         teamsRanked: avgAll.size,
         lastGames: games

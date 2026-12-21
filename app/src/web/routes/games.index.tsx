@@ -18,12 +18,19 @@ import { TeamLogo } from "../components/TeamLogo.tsx";
 import {
   addDays,
   dayLabel,
+  daysSince,
   localGameDate,
   localIsoDate,
   type SeasonType,
   viewerTimeZone,
 } from "../lib/format.ts";
-import { type ScheduledGame, scheduleQuery, type Team, teamsQuery } from "../lib/queries.ts";
+import {
+  metaQuery,
+  type ScheduledGame,
+  scheduleQuery,
+  type Team,
+  teamsQuery,
+} from "../lib/queries.ts";
 import { matchTeams } from "../lib/teams.ts";
 
 type Search = {
@@ -115,6 +122,7 @@ function GamesPage() {
         <p className="body-small mt-1 text-on-surface-variant">
           Times and days are shown in your time zone: {viewerTimeZone()}.
         </p>
+        <StaleNotice />
       </div>
 
       <TeamSearch
@@ -412,5 +420,21 @@ function Section({
         </Button>
       )}
     </section>
+  );
+}
+
+/** Tells the user when scores may be missing because the data is more than a day old. */
+function StaleNotice() {
+  const meta = useQuery(metaQuery());
+  const days = daysSince(meta.data?.lastRefresh);
+  if (days === null || days < 1) return null;
+  return (
+    <p className="body-medium mt-3 flex items-start gap-2 rounded-md bg-secondary-container p-3 text-on-secondary-container">
+      <Icon name="info" size={20} />
+      <span>
+        Data last updated {days === 1 ? "yesterday" : `${days} days ago`}. Games played since then
+        show &ldquo;result after next refresh&rdquo; until you run refresh-data.bat.
+      </span>
+    </p>
   );
 }

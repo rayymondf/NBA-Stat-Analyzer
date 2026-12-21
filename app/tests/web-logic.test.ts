@@ -99,3 +99,25 @@ describe("game times and time zones", async () => {
     expect(localGameDate({ date: "2026-12-17", tipoffUtc: null })).toBe("2026-12-17");
   });
 });
+
+describe("games played since the last refresh", async () => {
+  const { awaitingResult, daysSince } = await import("../src/web/lib/format.ts");
+  const now = Date.parse("2026-12-21T12:00:00Z");
+
+  it("flags upcoming games whose tip-off has passed", () => {
+    expect(awaitingResult({ status: "upcoming", tipoffUtc: "2026-12-20T00:00:00Z" }, now)).toBe(
+      true,
+    );
+    expect(awaitingResult({ status: "upcoming", tipoffUtc: "2026-12-22T00:00:00Z" }, now)).toBe(
+      false,
+    );
+    expect(awaitingResult({ status: "final", tipoffUtc: "2026-12-20T00:00:00Z" }, now)).toBe(false);
+    expect(awaitingResult({ status: "upcoming", tipoffUtc: null }, now)).toBe(false);
+  });
+
+  it("counts whole days since the last refresh", () => {
+    expect(daysSince("2026-12-18T00:16:16+00:00", now)).toBe(3);
+    expect(daysSince("2026-12-21T08:00:00Z", now)).toBe(0);
+    expect(daysSince(null, now)).toBeNull();
+  });
+});

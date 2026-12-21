@@ -52,16 +52,33 @@ function Legend({ info }: { info: GameInfo }) {
   );
 }
 
-function TeamComparison({ g, info }: { g: GameDetail; info: GameInfo }) {
-  const [away, home] = g.box;
-  if (!away || !home) return null;
+export type BarRow = {
+  label: string;
+  away: number | null;
+  home: number | null;
+  show: (v: number | null) => string;
+  lowerIsBetter?: boolean;
+};
+
+/** Mirrored bars: away grows left (blue), home grows right (orange); better value in bold. */
+export function CompareBars({
+  rows,
+  info,
+  title,
+  subtitle,
+}: {
+  rows: BarRow[];
+  info: GameInfo;
+  title: string;
+  subtitle: string;
+}) {
   return (
-    <Card title="Team comparison" subtitle="Better value in bold.">
+    <Card title={title} subtitle={subtitle}>
       <Legend info={info} />
       <div className="flex flex-col gap-3">
-        {COMPARE.map((row) => {
-          const a = row.value(away.totals);
-          const h = row.value(home.totals);
+        {rows.map((row) => {
+          const a = row.away;
+          const h = row.home;
           const max = Math.max(a ?? 0, h ?? 0) || 1;
           const better =
             a === null || h === null || a === h
@@ -101,6 +118,25 @@ function TeamComparison({ g, info }: { g: GameDetail; info: GameInfo }) {
         })}
       </div>
     </Card>
+  );
+}
+
+function TeamComparison({ g, info }: { g: GameDetail; info: GameInfo }) {
+  const [away, home] = g.box;
+  if (!away || !home) return null;
+  return (
+    <CompareBars
+      title="Team comparison"
+      subtitle="This game. Better value in bold."
+      info={info}
+      rows={COMPARE.map((r) => ({
+        label: r.label,
+        away: r.value(away.totals),
+        home: r.value(home.totals),
+        show: r.show,
+        lowerIsBetter: r.lowerIsBetter,
+      }))}
+    />
   );
 }
 
@@ -178,7 +214,7 @@ function GameLeaders({ g }: { g: GameDetail }) {
 
 type Side = GameContext["home"];
 
-function SeasonSoFar({ ctx, info }: { ctx: GameContext; info: GameInfo }) {
+export function SeasonSoFar({ ctx, info }: { ctx: GameContext; info: GameInfo }) {
   const sides: [Side, GameInfo["home"]][] = [
     [ctx.away, info.away],
     [ctx.home, info.home],

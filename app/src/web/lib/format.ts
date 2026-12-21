@@ -146,3 +146,23 @@ export function ordinal(n: number): string {
   const suffix = tens >= 11 && tens <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
   return `${n}${n % 10 > 3 ? "th" : suffix}`;
 }
+
+/**
+ * True when a game is still listed as upcoming but its tip-off has passed: it has been
+ * played (or is being played) and the result comes with the next data refresh.
+ */
+export function awaitingResult(
+  game: { status: string; tipoffUtc: string | null },
+  now = Date.now(),
+): boolean {
+  if (game.status !== "upcoming" || !game.tipoffUtc) return false;
+  const t = Date.parse(game.tipoffUtc);
+  return !Number.isNaN(t) && t < now;
+}
+
+/** Whole days between an ISO timestamp and now; null if unknown. */
+export function daysSince(iso: string | null | undefined, now = Date.now()): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? null : Math.floor((now - t) / 86_400_000);
+}

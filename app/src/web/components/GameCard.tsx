@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { record, tipoffTime } from "../lib/format.ts";
+import { awaitingResult, date, localGameDate, record, tipoffTime } from "../lib/format.ts";
 import type { ScheduledGame } from "../lib/queries.ts";
 import { TeamLogo } from "./TeamLogo.tsx";
 
@@ -10,7 +10,8 @@ type Side = ScheduledGame["home"];
  * Finished: scores, winner in bold. Upcoming: local tip-off time and records.
  * The whole card links to the game page.
  */
-export function GameCard({ game }: { game: ScheduledGame }) {
+/** One game; `showDate` adds the day for lists that are not grouped by day. */
+export function GameCard({ game, showDate = false }: { game: ScheduledGame; showDate?: boolean }) {
   const final = game.status === "final";
   const winner =
     final && game.home.score !== null && game.away.score !== null
@@ -47,11 +48,15 @@ export function GameCard({ game }: { game: ScheduledGame }) {
   };
 
   const time = tipoffTime(game.tipoffUtc);
+  const played = awaitingResult(game);
   const status = final
     ? "Final"
     : game.status === "live"
       ? "In progress"
-      : (time ?? game.statusText);
+      : played
+        ? "Played · result after next refresh"
+        : (time ?? game.statusText);
+  const day = showDate ? date(localGameDate(game)) : null;
   const extras = [game.label, game.seriesText].filter(Boolean).join(" · ");
 
   return (
@@ -68,7 +73,8 @@ export function GameCard({ game }: { game: ScheduledGame }) {
       {line(game.away, "away")}
       {line(game.home, "home")}
       <span className="label-medium mt-1 flex flex-wrap items-center gap-x-2 text-on-surface-variant">
-        <span className={final ? "" : "text-primary"}>{status}</span>
+        {day && <span>{day} ·</span>}
+        <span className={final || played ? "" : "text-primary"}>{status}</span>
         {game.seasonType === "Playoffs" && <span>· Playoffs</span>}
         {extras && <span className="truncate">· {extras}</span>}
         {final && !game.hasBoxScore && <span>· Box score after next refresh</span>}

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ShotChart } from "../components/charts/ShotChart.tsx";
+import { GamePreview } from "../components/game/GamePreview.tsx";
 import { GameSummary } from "../components/game/GameSummary.tsx";
 import { Icon } from "../components/Icon.tsx";
 import {
@@ -13,7 +14,16 @@ import {
   Tabs,
 } from "../components/m3.tsx";
 import { TeamLogo } from "../components/TeamLogo.tsx";
-import { date, localGameDate, num, pct, record, signed, tipoffTime } from "../lib/format.ts";
+import {
+  awaitingResult,
+  date,
+  localGameDate,
+  num,
+  pct,
+  record,
+  signed,
+  tipoffTime,
+} from "../lib/format.ts";
 import {
   type GameDetail,
   type GameInfo,
@@ -81,7 +91,10 @@ function GamePage() {
   const info = useQuery(gameInfoQuery(gameId));
   const hasBox = info.data?.hasBoxScore ?? false;
   const game = useQuery({ ...gameQuery(gameId), enabled: hasBox });
-  const context = useQuery({ ...gameContextQuery(gameId), enabled: hasBox });
+  const context = useQuery({
+    ...gameContextQuery(gameId),
+    enabled: hasBox || info.data?.status === "upcoming",
+  });
   const tab: Tab = Route.useSearch().tab ?? "summary";
   const navigate = Route.useNavigate();
   const error = info.error ?? game.error;
@@ -102,11 +115,22 @@ function GamePage() {
     <div className="flex flex-col gap-4 pt-2">
       <Scoreboard info={i} />
       {i.status !== "final" ? (
-        <EmptyState
-          icon="event"
-          title="Not played yet"
-          body="Team and player stats appear here after the game, once refresh-data.bat has run."
-        />
+        <>
+          {awaitingResult(i) && (
+            <p className="body-medium flex items-center gap-2 rounded-md bg-secondary-container p-3 text-on-secondary-container">
+              <Icon name="info" size={20} />
+              This game has started or finished. Its score and stats appear after you run
+              refresh-data.bat.
+            </p>
+          )}
+          {context.error ? (
+            <ErrorState error={context.error} />
+          ) : !context.data ? (
+            <LinearProgress />
+          ) : (
+            <GamePreview ctx={context.data} info={i} />
+          )}
+        </>
       ) : !hasBox ? (
         <EmptyState
           icon="info"
@@ -182,7 +206,13 @@ function Scoreboard({ info: i }: { info: GameInfo }) {
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-4">
         {side(i.away, "Away")}
         <span className="title-medium self-center text-center text-on-surface-variant">
-          {final ? "Final" : i.status === "live" ? "Live" : (time ?? i.statusText)}
+          {final
+            ? "Final"
+            : i.status === "live"
+              ? "Live"
+              : awaitingResult(i)
+                ? "Awaiting result"
+                : (time ?? i.statusText)}
         </span>
         {side(i.home, "Home")}
       </div>
