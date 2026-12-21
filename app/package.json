@@ -18,11 +18,11 @@
     "theme": "esbuild scripts/gen-theme.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/gen-theme.mjs --log-level=warning && node node_modules/.cache/gen-theme.mjs"
   },
   "dependencies": {
-    "@hono/node-server": "2.1.11",
+    "@hono/node-server": "2.1.13",
     "@hono/zod-validator": "0.9.1",
     "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.23",
+    "hono": "5.0.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
