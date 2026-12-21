@@ -23,7 +23,7 @@ const TREND = [
 type TrendKey = (typeof TREND)[number]["key"];
 
 /** "DAL @ BKN" -> "@ BKN"; "BOS vs. NYK" -> "vs NYK". */
-function opponent(matchup: string) {
+export function opponent(matchup: string) {
   const away = matchup.split(" @ ");
   if (away.length === 2) return `@ ${away[1]}`;
   const home = matchup.split(" vs. ");

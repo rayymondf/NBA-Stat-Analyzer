@@ -1,6 +1,7 @@
 import { GROUP_LABEL, num, pct, signed } from "../../lib/format.ts";
 import type { Profile } from "../../lib/queries.ts";
 import { Card, PercentileBar } from "../m3.tsx";
+import { RecentGames } from "./RecentGames.tsx";
 
 type Stat = keyof NonNullable<Profile["percentiles"]>["values"];
 
@@ -93,19 +94,22 @@ export function OverviewTab({ profile }: { profile: Profile }) {
           </div>
         )}
       </Card>
-      <Card title="Season averages" subtitle="Per game unless marked %">
-        <dl className="body-medium divide-y divide-outline-variant">
-          {rows.map(([label, value, hint]) => (
-            <div key={label} className="flex items-baseline justify-between gap-4 py-2">
-              <dt className="text-on-surface-variant">
-                {label}
-                {hint && <span className="body-small block">{hint}</span>}
-              </dt>
-              <dd className="tabular text-right">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      <div className="flex min-w-0 flex-col gap-4">
+        <RecentGames profile={profile} />
+        <Card title="Season averages" subtitle="Per game unless marked %">
+          <dl className="body-medium divide-y divide-outline-variant">
+            {rows.map(([label, value, hint]) => (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2">
+                <dt className="text-on-surface-variant">
+                  {label}
+                  {hint && <span className="body-small block">{hint}</span>}
+                </dt>
+                <dd className="tabular text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </div>
     </div>
   );
 }
