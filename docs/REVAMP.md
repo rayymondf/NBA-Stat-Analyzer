@@ -1,7 +1,9 @@
 # Revamp handoff (read this first in a new session)
 
-Single source of truth for the lightweight rewrite on branch **`revamp`**.
-Update the checklist at the end of every phase. Last updated: 2026-12-17 (after 7).
+Single source of truth for the lightweight rewrite. It was built on branch
+`revamp` and merged into **`main`**; work on `main` now and keep `revamp`
+equal to it. Update the checklist at the end of every phase. Last updated:
+2026-12-27 (after the Games section; next: [AUTO_UPDATE_PLAN.md](AUTO_UPDATE_PLAN.md)).
 
 ## Goal
 
@@ -21,7 +23,7 @@ The old `backend/` and `frontend/` were deleted in Phase 7 (last present in
 1. Build and run **locally** first; must stay deployable to a **free public
    host later** (Phase 8, not now).
 2. **Player-first:** player profile, player vs player, player vs model. Games
-   are minor. **Ask AI is removed completely** (no Gemini, no MCP app server).
+   were minor at first (changed by decision 7). **Ask AI is removed completely** (no Gemini, no MCP app server).
 3. UI follows **Material Design 3**, simple and modern: simple colours, clear
    navigation, modern fonts. The old frontend's look is **not** reused.
 4. **Fix 2 (league-adjust)** for player vs model: show (player actual −
@@ -32,6 +34,20 @@ The old `backend/` and `frontend/` were deleted in Phase 7 (last present in
    checked.
 6. The user is not a programmer: explain in plain language with examples;
    keep everything free.
+7. (2026-12-17) **Games became a full section** (it was "minor" before): a 5th
+   navigation destination with upcoming and finished games, a team-only
+   search, all filters, game pages with team and player stats. Team stats live
+   inside game pages (no separate team pages). Player-name search stays in
+   Players only. Empty filters show only "No games match these filters".
+8. (2026-12-17) Game **predictions** are a saved idea only: do not build until
+   the user asks.
+9. (2026-12-21) Times always show the time zone ("7:00 PM EST") in the
+   viewer's own zone, and games are grouped by the viewer's local day.
+10. (2026-12-27) **Automatic updates approved**, with live in-game scores and a
+    6 AM Windows scheduled task: [AUTO_UPDATE_PLAN.md](AUTO_UPDATE_PLAN.md).
+    Not started.
+11. "Push" means push `main` and keep `revamp` equal:
+    `git push origin main main:revamp`.
 
 ## Stack (pinned exact versions, each released ≥ 2 weeks before install)
 
@@ -157,21 +173,54 @@ commands with `VIRTUAL_ENV=`.)
       `backend/.env`) and removed the old `docs/DATA_CARD.md` (its only
       uncommitted change was a stray "o"). **Not changed:** the agent role
       briefs in `.agents/`.
-- [ ] **8 Hosting (future)** ← NEXT when the user wants it — ship `nba.db` with the app to a free host.
+- [x] **Games section** (2026-12-17 → 2026-12-21), see below.
+- [ ] **Automatic updates** ← NEXT, approved 2026-12-27: [AUTO_UPDATE_PLAN.md](AUTO_UPDATE_PLAN.md).
+- [ ] **8 Hosting (future)** when the user wants it — ship `nba.db` with the app to a free host.
 
-UI rules for 4–6: navigation has 4 destinations (Home, Players, Compare,
-Model); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
+UI rules for 4–6: navigation has 5 destinations (Home, Players, Games, Compare,
+Model; Games added in the Games section); bottom bar on phones, navigation rail on wider screens; 8 dp grid;
 plain-language labels with short explanations; light + dark themes; keyboard
 and contrast accessible; first-load JS < 150 KB gzipped (measured after 6: home 118 KB, model 127 KB; the
 player page adds an 18 KB chunk when opened).
 Verify with Playwright screenshots at phone and desktop width.
+
+## Games section (2026-12-17 → 2026-12-21)
+
+Six approved steps, each committed and reviewed:
+
+1. `afa279e` schedule: new `schedule` table, `ScheduleLeagueV2` read with
+   `fetch_raw` (the normalized dict is empty). Measured: 2024-25 1,314 games,
+   2025-26 1,315, 2026-27 1,230; all 3,022 finals with box scores match summed
+   box-score points; 2 finals (0022600379, 0022600380, 2026-12-16) had no box
+   score at that refresh.
+2. `9361692` Games screen (`/games`): team search (two teams = their games),
+   All/Upcoming/Finished, date presets or custom dates, season type, Clear
+   filters, all in the URL. `3727193` time zones on every time.
+3. `d4a5080` finished game: Summary / Box score / Shot charts tabs; game
+   leaders, team comparison bars (Compare's validated blue/orange), "Season so
+   far" with league ranks and previous 5.
+4. `4f290e9` upcoming game: key players, season so far, head to head. Records
+   come from official finals, so games without box scores count (checked: 162
+   of 162 team records match the schedule for 81 games, Dec 21–31). Games
+   whose tip-off passed but are still "upcoming" show "Played · result after
+   next refresh"; the Games page says how old the data is.
+5. `750861e` Recent games card on the profile Overview (last 5, the team's
+   next game, links to the game log and the team's games).
+6. `dfdeb0e` navigation: back arrow on player and game pages, tab titles,
+   `defaultPreload: "intent"` with route loaders, scroll restoration,
+   `npm run journey` (15 checks, all pass on the real DB).
+
+Measured after: app 62 tests pass; first-load JS 115.7 KB gzipped (after the
+#28 dependency updates); game page chunk 4.6 KB, player page 9.8 KB.
 
 ## API (all GET, under /api)
 
 `/health`, `/meta`, `/players/search?q=`, `/players/:id`,
 `/players/:id/games`, `/players/:id/shooting`, `/players/:id/impact`,
 `/compare?ids=a,b[,c]`, `/model/:id`,
-`/games?date=`, `/games/:gameId`,
+`/games?date=`, `/games/:gameId`, `/teams`, `/schedule`,
+`/games/:gameId/info`, `/games/:gameId/context` (see
+[ARCHITECTURE.md](ARCHITECTURE.md) for what each returns),
 `/leaders?stat=pts|reb|ast|stl|blk|tsPct&limit=10` (qualified players only:
 ≥ 10 games and ≥ 15 min a game). Optional query: `season=2025-26`
 (default: newest), `seasonType=Regular Season|Playoffs`. Unknown `/api` paths
@@ -195,7 +244,16 @@ return JSON 404. Measured response time on the real DB: ≤ 50 ms.
 
 ## Rules for the next session
 
-- Read this file, then `git log --oneline` on `revamp` to confirm the last phase.
+- Read [CURRENT_STATUS.md](CURRENT_STATUS.md) and this file, then
+  `git log --oneline` on `main` to confirm the last step.
+- Ask before merging Dependabot PRs or closing them; the open list is in
+  CURRENT_STATUS.md.
+- If `start-app.bat` is running, `npm ci` fails with EPERM on
+  `better-sqlite3/prebuilds/win32-x64.node` (the running app holds it). Use
+  `npm install` (keeps that file) or ask the user to close the app. Do not
+  stop the user's app process yourself.
+- Browser checks: `cd app && BROWSER=msedge npm run journey` with the app
+  running on port 8000.
 - Stage files explicitly; never run `git checkout -- .` or similar over the
   user's uncommitted work.
 - Git Bash rewrites `/api/...` arguments into Windows paths: set

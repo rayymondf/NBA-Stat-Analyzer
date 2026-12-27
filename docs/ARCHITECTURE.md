@@ -84,7 +84,7 @@ Optional on player routes: `season=2025-26` (default: newest) and
 ## Key decisions
 
 Recorded with their reasons in [REVAMP.md](REVAMP.md). In short: local-first
-and free; player-first (games are light); no AI chat; Material Design 3 UI;
+and free; player-first, with a full Games section since 2026-12; no AI chat; Material Design 3 UI;
 player vs model is **league-adjusted** (player gap minus league gap in the same
 season and season type) so the model's season-wide bias cancels; every number
 shown must come from the database or a measured run.
